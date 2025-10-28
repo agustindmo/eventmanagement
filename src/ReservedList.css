@@ -1,0 +1,106 @@
+.attendee-list-container {
+  background-color: white;
+  padding: 30px;
+  border-radius: 12px;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+  width: 90%;
+  max-width: 600px;
+}
+
+.attendee-list-container h1 {
+  text-align: center;
+  margin-top: 0;
+  color: #333;
+}
+
+.attendee-list {
+  list-style: none;
+  padding: 0;
+  margin-top: 20px;
+}
+
+.attendee-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 15px;
+  border-bottom: 1px solid #eee;
+}
+
+.attendee-item:last-child {
+  border-bottom: none;
+}
+
+.attendee-name {
+  font-weight: bold;
+  color: #333;
+  word-break: break-all;
+  padding-right: 10px;
+}
+
+.attendee-details {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.attendee-seat {
+  background-color: #6c757d;
+  color: white;
+  padding: 4px 8px;
+  border-radius: 5px;
+  font-size: 14px;
+  min-width: 40px;
+  text-align: center;
+}
+
+.no-attendees {
+  text-align: center;
+  color: #6c757d;
+  font-size: 18px;
+  margin-top: 30px;
+}
+
+.view-chart-btn {
+  padding: 10px 15px;
+  border: none;
+  background-color: #6c757d;
+  color: white;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.view-chart-btn:hover {
+  background-color: #5a6268;
+}
+
+.header-controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  margin-bottom: 20px;
+}
+
+.status-tag {
+  font-size: 12px;
+  font-weight: bold;
+  padding: 4px 8px;
+  border-radius: 12px;
+  color: white;
+  text-transform: uppercase;
+  min-width: 65px;
+  text-align: center;
+}
+
+.status-tag.taken {
+  background-color: #dc3545; /* Red */
+}
+
+.status-tag.reserved {
+  background-color: #007bff; /* Blue */
+}

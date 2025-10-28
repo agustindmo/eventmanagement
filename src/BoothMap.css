@@ -1,0 +1,159 @@
+/* --- STYLES FOR THE TWO-COLUMN MAP & LIST LAYOUT --- */
+
+
+.booth-map-layout {
+ display: flex;
+ height: 80vh; /* Set a fixed height for the component */
+ gap: 20px;
+ border: 1px solid #dee2e6;
+ border-radius: 12px;
+ background-color: white;
+ padding: 20px;
+ box-sizing: border-box;
+}
+
+
+.map-image-container {
+ flex: 2; /* Takes up 2/3 of the space */
+ display: flex;
+ align-items: center;
+ justify-content: center;
+ overflow: hidden;
+ background-color: #f8f9fa;
+ border-radius: 8px;
+}
+
+
+.map-image {
+ width: 100%;
+ height: 100%;
+ object-fit: contain; /* Ensures the whole map is visible without distortion */
+}
+
+
+.booth-list-container {
+ flex: 1; /* Takes up 1/3 of the space */
+ display: flex;
+ flex-direction: column;
+ background-color: #f8f9fa;
+ border-radius: 8px;
+ border: 1px solid #e9ecef;
+ overflow: hidden; /* Ensures child elements don't break the rounded corners */
+}
+
+
+.booth-list-container h3 {
+ margin: 0;
+ padding: 15px;
+ text-align: center;
+ border-bottom: 1px solid #dee2e6;
+ color: #495057;
+ flex-shrink: 0;
+}
+
+
+.booth-list-items {
+ padding: 10px;
+ overflow-y: auto;
+ flex-grow: 1;
+}
+
+
+.booth-list-item {
+ background-color: white;
+ border: 1px solid #ced4da;
+ border-left-width: 5px;
+ padding: 12px;
+ margin-bottom: 10px;
+ border-radius: 6px;
+ cursor: pointer;
+ transition: box-shadow 0.2s, border-color 0.2s;
+}
+
+
+.booth-list-item:hover {
+ box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+}
+
+
+.item-header {
+ display: flex;
+ justify-content: space-between;
+ align-items: center;
+ margin-bottom: 8px;
+}
+
+
+.item-number {
+ font-weight: bold;
+ font-size: 1.1rem;
+ color: #343a40;
+}
+
+
+.item-size {
+ font-size: 0.9rem;
+ color: #6c757d;
+}
+
+
+.item-status {
+ font-weight: bold;
+ text-transform: uppercase;
+ font-size: 0.8rem;
+ margin-bottom: 8px;
+}
+
+
+.item-client {
+ font-size: 0.9rem;
+ color: #495057;
+ padding-top: 8px;
+ border-top: 1px solid #e9ecef;
+}
+
+
+/* Status Colors for the list items */
+.booth-list-item.status-available {
+ border-left-color: #28a745;
+}
+.booth-list-item.status-available .item-status {
+ color: #28a745;
+}
+
+
+.booth-list-item.status-reserved {
+ border-left-color: #007bff;
+}
+.booth-list-item.status-reserved .item-status {
+ color: #007bff;
+}
+
+
+.booth-list-item.status-booked {
+ border-left-color: #dc3545;
+}
+.booth-list-item.status-booked .item-status {
+ color: #dc3545;
+}
+
+
+/* Responsive adjustments */
+@media (max-width: 900px) {
+ .booth-map-layout {
+   flex-direction: column;
+   height: auto;
+ }
+ .map-image-container {
+   height: 400px; /* Give the map a fixed height on mobile */
+ }
+ .booth-list-container {
+   height: 50vh; /* Also give the list a fixed height */
+ }
+}
+
+
+
+
+
+

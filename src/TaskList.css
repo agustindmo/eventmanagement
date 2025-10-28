@@ -1,0 +1,153 @@
+.task-list-container {
+ background-color: white;
+ padding: 30px;
+ border-radius: 12px;
+ box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+ width: 90%;
+ max-width: 800px;
+ margin: auto;
+}
+
+
+.task-list-container h1 {
+ text-align: center;
+ margin-top: 0;
+ color: #333;
+}
+
+
+.search-and-filter-controls {
+ display: flex;
+ flex-direction: column;
+ gap: 15px;
+ margin-bottom: 20px;
+}
+
+
+.task-list {
+ list-style: none;
+ padding: 0;
+ margin-top: 20px;
+}
+
+
+.task-item {
+ display: flex;
+ align-items: center;
+ padding: 15px;
+ border-bottom: 1px solid #eee;
+ background-color: white;
+}
+
+
+.drag-handle {
+ font-weight: bold;
+ color: #adb5bd;
+ padding-right: 15px;
+ cursor: grab;
+ touch-action: none;
+}
+
+
+.task-info {
+ flex-grow: 1;
+ display: flex;
+ flex-direction: column;
+}
+
+
+.task-attendee-name {
+ font-weight: bold;
+ font-size: 1.1em;
+}
+
+
+.task-seat-number {
+ color: #6c757d;
+}
+
+
+.task-actions {
+ display: flex;
+ gap: 10px;
+}
+
+
+.complete-task-btn {
+ background-color: #28a745;
+ color: white;
+ border: none;
+ padding: 10px 20px;
+ border-radius: 8px;
+ font-weight: bold;
+ cursor: pointer;
+ transition: background-color 0.2s;
+}
+
+
+.complete-task-btn:hover {
+ background-color: #218838;
+}
+
+
+.remove-task-btn {
+ background-color: #dc3545;
+ color: white;
+ border: none;
+ width: 38px;
+ height: 38px;
+ border-radius: 50%;
+ font-weight: bold;
+ font-size: 20px;
+ cursor: pointer;
+ line-height: 1;
+ display: flex;
+ align-items: center;
+ justify-content: center;
+}
+
+
+.no-tasks {
+ text-align: center;
+ color: #6c757d;
+ font-size: 18px;
+ margin-top: 30px;
+}
+
+
+.filter-buttons {
+ display: flex;
+ flex-wrap: wrap;
+ gap: 8px;
+ justify-content: center;
+}
+
+
+.filter-btn {
+ background-color: #e9ecef;
+ color: #495057;
+ border: 1px solid #dee2e6;
+ padding: 8px 12px;
+ border-radius: 20px;
+ font-weight: bold;
+ cursor: pointer;
+ transition: all 0.2s ease-in-out;
+}
+
+
+.filter-btn:hover {
+ background-color: #dee2e6;
+}
+
+
+.filter-btn.active {
+ background-color: #007bff;
+ color: white;
+ border-color: #007bff;
+}
+
+
+
+
+
+

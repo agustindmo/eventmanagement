@@ -1,0 +1,79 @@
+.booth-editor-layout {
+ display: flex;
+ height: 75vh;
+ border: 1px solid #dee2e6;
+ border-radius: 12px;
+}
+
+
+.booth-sidebar {
+ width: 250px;
+ border-right: 1px solid #dee2e6;
+ display: flex;
+ flex-direction: column;
+ background-color: #f8f9fa;
+}
+
+
+.booth-sidebar h3 {
+ margin: 0;
+ padding: 15px;
+ text-align: center;
+ border-bottom: 1px solid #dee2e6;
+ color: #495057;
+}
+
+
+.booth-list {
+ padding: 10px;
+ overflow-y: auto;
+ flex-grow: 1;
+}
+
+
+.editor-booth {
+ padding: 10px;
+ margin-bottom: 8px;
+ border-radius: 6px;
+ font-weight: bold;
+ cursor: grab;
+ user-select: none;
+ display: flex;
+ align-items: center;
+ justify-content: center;
+}
+
+
+.editor-booth.in-list {
+ background-color: white;
+ border: 1px solid #ced4da;
+}
+
+
+.editor-booth.on-canvas {
+ position: absolute;
+ border: 2px solid white;
+ box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+ color: white;
+ font-size: 14px;
+}
+
+
+/* Status colors apply to both list and canvas booths */
+.editor-booth.status-available { background-color: #28a745; }
+.editor-booth.status-reserved { background-color: #007bff; }
+.editor-booth.status-booked { background-color: #dc3545; }
+
+
+.booth-canvas {
+ flex-grow: 1;
+ position: relative;
+ background-color: #e9ecef;
+ background-image: linear-gradient(rgba(0,0,0,0.05) 1px, transparent 1px),
+                   linear-gradient(90deg, rgba(0,0,0,0.05) 1px, transparent 1px);
+ background-size: 20px 20px;
+}
+
+
+
+

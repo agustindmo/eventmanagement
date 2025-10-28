@@ -1,0 +1,46 @@
+.authority-list {
+  list-style: none;
+  padding: 0;
+}
+
+.authority-item {
+  display: flex;
+  align-items: center;
+  padding: 15px;
+  margin-bottom: 8px;
+  background-color: #f8f9fa;
+  border: 1px solid #dee2e6;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+}
+
+.drag-handle {
+  font-weight: bold;
+  color: #adb5bd;
+  padding-right: 15px;
+  cursor: grab;
+}
+
+.authority-info {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.authority-name {
+  font-weight: bold;
+  color: #212529;
+}
+
+.authority-position {
+  font-size: 14px;
+  color: #6c757d;
+}
+
+.authority-seat {
+  background-color: #343a40;
+  color: white;
+  padding: 4px 8px;
+  border-radius: 5px;
+  font-size: 14px;
+}

@@ -1,0 +1,199 @@
+.sales-container {
+ width: 100%;
+ max-width: 100%;
+ margin: 20px auto;
+ padding: 20px;
+ box-sizing: border-box;
+}
+
+
+.sales-header {
+ display: flex;
+ justify-content: space-between;
+ align-items: center;
+ border-bottom: 1px solid #dee2e6;
+ padding-bottom: 20px;
+ margin-bottom: 30px;
+ flex-wrap: wrap;
+ gap: 20px;
+}
+
+
+.sales-header h1 {
+ margin: 0;
+ color: #343a40;
+}
+
+
+.sales-actions {
+ display: flex;
+ align-items: center;
+ gap: 20px;
+}
+
+
+.add-booth-btn {
+ padding: 10px 20px;
+ border: none;
+ background-color: #28a745;
+ color: white;
+ border-radius: 8px;
+ font-size: 1rem;
+ font-weight: bold;
+ cursor: pointer;
+ transition: background-color 0.2s;
+}
+.add-booth-btn:hover {
+ background-color: #218838;
+}
+
+
+.sales-toggle {
+ display: flex;
+ background-color: #e9ecef;
+ border-radius: 8px;
+ padding: 5px;
+}
+
+
+.toggle-btn {
+ padding: 10px 20px;
+ border: none;
+ background-color: transparent;
+ font-size: 1rem;
+ font-weight: bold;
+ color: #6c757d;
+ cursor: pointer;
+ border-radius: 6px;
+ transition: all 0.2s ease-in-out;
+}
+
+
+.toggle-btn.active {
+ background-color: white;
+ color: #007bff;
+ box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+}
+
+
+.sales-content {
+ padding-top: 20px;
+}
+
+
+.placeholder-content {
+ text-align: center;
+ padding: 50px;
+}
+
+
+.booths-grid {
+ display: grid;
+ grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+ gap: 20px;
+}
+
+
+.booth-card {
+ border: 1px solid #dee2e6;
+ border-radius: 12px;
+ padding: 20px;
+ display: flex;
+ flex-direction: column;
+ gap: 15px;
+ background-color: #f8f9fa;
+ transition: box-shadow 0.2s;
+}
+
+
+.booth-header {
+ display: flex;
+ justify-content: space-between;
+ align-items: baseline;
+ border-bottom: 1px solid #e9ecef;
+ padding-bottom: 10px;
+}
+.booth-header h3 { margin: 0; color: #343a40; }
+.booth-size { font-weight: bold; color: #6c757d; }
+
+
+.booth-status { font-size: 0.9rem; }
+.booth-status strong { text-transform: uppercase; }
+
+
+.status-available .booth-status strong { color: #28a745; }
+.status-reserved .booth-status strong { color: #007bff; }
+.status-booked .booth-status strong { color: #dc3545; }
+.status-negotiating .booth-status strong { color: #ffc107; }
+
+
+.client-info {
+ font-size: 0.9rem;
+ background-color: white;
+ padding: 10px;
+ border-radius: 8px;
+ line-height: 1.5;
+}
+
+
+.booth-actions {
+ margin-top: auto;
+ display: flex;
+ gap: 10px;
+}
+
+
+.negotiate-btn, .reserve-btn, .pdf-btn, .cancel-btn, .edit-btn {
+ width: 100%;
+ padding: 10px;
+ border: none;
+ border-radius: 8px;
+ font-size: 1rem;
+ font-weight: bold;
+ cursor: pointer;
+ transition: background-color 0.2s;
+}
+
+
+.negotiate-btn { background-color: #28a745; color: white; }
+.negotiate-btn:hover { background-color: #218838; }
+.reserve-btn { background-color: #007bff; color: white; }
+.reserve-btn:hover { background-color: #0056b3; }
+.pdf-btn { background-color: #6c757d; color: white; }
+.pdf-btn:hover { background-color: #5a6268; }
+.cancel-btn { background-color: #dc3545; color: white; }
+.cancel-btn:hover { background-color: #c82333; }
+.edit-btn { background-color: #17a2b8; color: white; }
+.edit-btn:hover { background-color: #138496; }
+
+
+.sales-modal { max-width: 500px; }
+.reservation-form { display: flex; flex-direction: column; gap: 15px; text-align: left; }
+.reservation-form input, .reservation-form select { padding: 12px; border: 1px solid #ced4da; border-radius: 8px; font-size: 1rem; }
+.reservation-form fieldset {
+ border: 1px solid #dee2e6;
+ border-radius: 8px;
+ padding: 15px;
+ display: flex;
+ flex-direction: column;
+ gap: 10px;
+}
+.reservation-form legend {
+ font-weight: bold;
+ padding: 0 10px;
+ margin-left: 10px;
+ color: #495057;
+}
+.reservation-form fieldset label {
+ display: flex;
+ align-items: center;
+ gap: 8px;
+}
+.payment-dates { display: flex; flex-direction: column; gap: 8px; }
+.add-date-btn { background: none; border: 1px dashed #007bff; color: #007bff; padding: 8px; font-weight: bold; border-radius: 5px; cursor: pointer; margin-top: 5px; }
+
+
+
+
+
+

@@ -1,0 +1,146 @@
+.agenda-view-container {
+ display: flex;
+ flex-direction: column;
+ gap: 40px;
+}
+
+
+.agenda-day-section {
+ background-color: white;
+ border-radius: 12px;
+ box-shadow: 0 8px 25px rgba(0, 0, 0, 0.07);
+}
+
+
+.agenda-day-header {
+ padding: 15px 25px;
+ border-bottom: 1px solid #e9ecef;
+}
+
+
+.agenda-day-header h2 {
+ margin: 0;
+ color: #343a40;
+}
+
+
+.agenda-day-header span {
+ font-size: 0.9rem;
+ color: #6c757d;
+}
+
+
+.agenda-events-list {
+ display: grid;
+ grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+ gap: 20px;
+ padding: 25px;
+}
+
+
+/* --- DETAILED EVENT CARD STYLES --- */
+.detailed-event-card {
+ background-color: #f8f9fa;
+ border-radius: 12px;
+ border: 1px solid #dee2e6;
+ padding: 20px;
+ display: flex;
+ flex-direction: column;
+ gap: 15px;
+}
+
+
+.detailed-event-header {
+ display: flex;
+ justify-content: space-between;
+ align-items: center;
+}
+
+
+.detailed-event-time {
+ font-weight: bold;
+ font-size: 1rem;
+ color: #007bff;
+}
+
+
+.detailed-event-type-badge {
+ background-color: #e9ecef;
+ color: #495057;
+ padding: 5px 12px;
+ border-radius: 15px;
+ font-size: 0.8rem;
+ font-weight: bold;
+}
+
+
+.detailed-event-topic {
+ margin: 0;
+ font-size: 1.4rem;
+ font-weight: 700;
+ color: #212529;
+}
+
+
+.detailed-participants-section h4 {
+ margin: 10px 0;
+ font-size: 1rem;
+ color: #495057;
+ border-bottom: 1px solid #dee2e6;
+ padding-bottom: 5px;
+}
+
+
+.participant-detail {
+ display: flex;
+ align-items: flex-start;
+ gap: 15px;
+ margin-top: 10px;
+}
+
+
+.participant-pic-large {
+ width: 60px;
+ height: 60px;
+ border-radius: 50%;
+ object-fit: cover;
+ border: 3px solid white;
+ box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+ flex-shrink: 0;
+}
+
+
+.participant-info {
+ display: flex;
+ flex-direction: column;
+}
+
+
+.participant-name {
+ font-weight: bold;
+ font-size: 1.1rem;
+}
+
+
+.participant-meta {
+ font-size: 0.9rem;
+ color: #6c757d;
+}
+
+
+.participant-cv {
+ font-size: 0.9rem;
+ color: #495057;
+ background-color: #e9ecef;
+ padding: 8px 10px;
+ border-radius: 6px;
+ margin-top: 8px;
+ white-space: pre-wrap;
+ word-break: break-word;
+}
+
+
+
+
+
+

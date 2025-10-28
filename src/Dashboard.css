@@ -1,0 +1,62 @@
+.dashboard-container {
+ width: 100%;
+ max-width: 900px;
+ margin: 40px auto;
+ padding: 20px;
+ text-align: center;
+}
+
+
+.dashboard-title {
+ font-size: 2.5rem;
+ color: #333;
+ margin-bottom: 40px;
+}
+
+
+.module-grid {
+ display: grid;
+ grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+ gap: 30px;
+}
+
+
+.module-card {
+ background: white;
+ border-radius: 15px;
+ padding: 30px;
+ box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+ cursor: pointer;
+ transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+ border: 1px solid #eee;
+}
+
+
+.module-card:hover {
+ transform: translateY(-10px);
+ box-shadow: 0 12px 35px rgba(0, 0, 0, 0.15);
+}
+
+
+.module-icon {
+ font-size: 4rem;
+ margin-bottom: 15px;
+}
+
+
+.module-name {
+ font-size: 1.5rem;
+ color: #333;
+ margin: 0 0 10px 0;
+}
+
+
+.module-description {
+ font-size: 1rem;
+ color: #6c757d;
+ line-height: 1.5;
+}
+
+
+
+
