@@ -1,220 +1,272 @@
 import React, { useState } from 'react';
 import { DndContext, useDraggable, useDroppable } from '@dnd-kit/core';
 import UnassignedReservations from './UnassignedReservations';
+import { 
+  Armchair, 
+  Users, 
+  UserCheck, 
+  ClipboardList, 
+  ArrowLeftRight, 
+  X, 
+  Check, 
+  User, 
+  Star,
+  Maximize
+} from 'lucide-react';
 import './SeatingChart.css';
 
-
+// --- Single Seat Component ---
 function Seat({ seat, onClick, isSwapCandidate, isFirstSwapSeat }) {
- const { isOver, setNodeRef: droppableRef } = useDroppable({ id: seat.id, disabled: false });
- const { attributes, listeners, setNodeRef: draggableRef, isDragging } = useDraggable({ id: seat.id, disabled: seat.status !== 'reserved' && seat.status !== 'taken' });
- const setNodeRef = (seat.status === 'reserved' || seat.status === 'taken') ? draggableRef : droppableRef;
- const style = {
-   opacity: isDragging ? 0.5 : 1,
-   outline: isOver && seat.status !== 'unassigned' ? '3px solid #28a745' : 'none',
-   outlineOffset: '2px',
-   cursor: isSwapCandidate ? 'copy' : (seat.status === 'reserved' || seat.status === 'taken' ? 'grab' : 'pointer')
- };
+  const { isOver, setNodeRef: droppableRef } = useDroppable({ id: seat.id, disabled: false });
+  const { attributes, listeners, setNodeRef: draggableRef, isDragging } = useDraggable({ 
+    id: seat.id, 
+    disabled: seat.status !== 'reserved' && seat.status !== 'taken' 
+  });
+  
+  const setNodeRef = (seat.status === 'reserved' || seat.status === 'taken') ? draggableRef : droppableRef;
+  
+  // Safe display logic
+  const displayContent = isNaN(seat.number) ? String(seat.number).substring(1) : seat.number;
 
-
- return (
-   <div
-     ref={setNodeRef}
-     style={style}
-     className={`seat ${seat.status} ${isFirstSwapSeat ? 'is-first-swap' : ''}`}
-     onClick={() => onClick(seat)}
-     title={seat.attendee ? `${seat.status.charAt(0).toUpperCase() + seat.status.slice(1)}: ${seat.attendee}` : `Seat ${seat.number}`}
-     {...(seat.status === 'reserved' || seat.status === 'taken' ? listeners : {})}
-     {...(seat.status === 'reserved' || seat.status === 'taken' ? attributes : {})}
-   >
-     <div className="seat-content">{seat.number.substring(1)}</div>
-     <div className="edit-icon">✎</div>
-   </div>
- );
+  return (
+    <div
+      ref={setNodeRef}
+      className={`seat seat-${seat.status} ${isFirstSwapSeat ? 'seat-swapping' : ''} ${isOver ? 'seat-hover' : ''} ${isSwapCandidate ? 'seat-candidate' : ''}`}
+      onClick={() => onClick(seat)}
+      title={seat.attendee ? `${seat.attendee}` : `Asiento ${seat.number}`}
+      style={{ opacity: isDragging ? 0.4 : 1 }}
+      {...(seat.status !== 'available' ? listeners : {})}
+      {...(seat.status !== 'available' ? attributes : {})}
+    >
+      <span className="seat-num">{displayContent}</span>
+      {seat.isAuthority && <div className="authority-indicator" title="Autoridad"><Star size={10} fill="gold" stroke="none"/></div>}
+    </div>
+  );
 }
 
-
+// --- Main Component ---
 function SeatingChart({ seats, unassigned, tasks, onSeatUpdate, onMoveReservation, onSwapSeats, onAddUnassigned, onUpdateUnassigned, onDeleteUnassigned, onSwitchView }) {
- const [seatToEdit, setSeatToEdit] = useState(null);
- const [attendeeName, setAttendeeName] = useState('');
- const [isAuthority, setIsAuthority] = useState(false);
- const [position, setPosition] = useState('');
+  const [seatToEdit, setSeatToEdit] = useState(null);
+  const [attendeeName, setAttendeeName] = useState('');
+  const [isAuthority, setIsAuthority] = useState(false);
+  const [position, setPosition] = useState('');
   const [isSwapMode, setIsSwapMode] = useState(false);
- const [firstSeatToSwap, setFirstSeatToSwap] = useState(null);
+  const [firstSeatToSwap, setFirstSeatToSwap] = useState(null);
 
+  // Counts
+  const takenCount = seats.filter(s => s.status === 'taken').length;
+  const reservedCount = seats.filter(s => s.status === 'reserved').length;
+  const authoritiesCount = seats.filter(s => s.isAuthority).length;
 
- const takenCount = seats.filter(s => s.status === 'taken').length;
- const reservedCount = seats.filter(s => s.status === 'reserved').length;
- const authoritiesCount = seats.filter(s => s.isAuthority).length;
+  // Handlers
+  const closeModal = () => {
+    setSeatToEdit(null);
+    setAttendeeName('');
+    setIsAuthority(false);
+    setPosition('');
+  };
 
+  const handleSeatClick = (seat) => {
+    if (isSwapMode) {
+      if (seat.status === 'taken' || seat.status === 'reserved') {
+        if (!firstSeatToSwap) {
+          setFirstSeatToSwap(seat);
+        } else if (firstSeatToSwap.id === seat.id) {
+          setFirstSeatToSwap(null);
+        } else {
+          onSwapSeats(firstSeatToSwap.id, seat.id);
+          setIsSwapMode(false);
+          setFirstSeatToSwap(null);
+        }
+      }
+    } else {
+      setSeatToEdit(seat);
+      setAttendeeName(seat.attendee || '');
+      setIsAuthority(seat.isAuthority || false);
+      setPosition(seat.position || '');
+    }
+  };
 
- const closeModal = () => {
-   setSeatToEdit(null);
-   setAttendeeName('');
-   setIsAuthority(false);
-   setPosition('');
- };
+  const cancelSwap = () => { setIsSwapMode(false); setFirstSeatToSwap(null); };
 
-
- const handleSeatClick = (seat) => {
-   if (isSwapMode) {
-     if (seat.status === 'taken' || seat.status === 'reserved') {
-       if (!firstSeatToSwap) {
-         setFirstSeatToSwap(seat);
-       } else if (firstSeatToSwap.id === seat.id) {
-         setFirstSeatToSwap(null);
-       } else {
-         onSwapSeats(firstSeatToSwap.id, seat.id);
-         setIsSwapMode(false);
-         setFirstSeatToSwap(null);
-       }
-     }
-   } else {
-     setSeatToEdit(seat);
-     setAttendeeName(seat.attendee || '');
-     setIsAuthority(seat.isAuthority || false);
-     setPosition(seat.position || '');
-   }
- };
-
-
- const cancelSwap = () => {
-   setIsSwapMode(false);
-   setFirstSeatToSwap(null);
- };
   const createPayload = (status) => {
-   const isAuth = isAuthority;
-   const wasAuthority = !!seatToEdit.isAuthority;
-   const payload = { status, attendee: attendeeName, isAuthority: isAuth, position: isAuth ? position : null, displayOrder: seatToEdit.displayOrder };
-   if (isAuth && !wasAuthority) payload.displayOrder = authoritiesCount;
-   else if (!isAuth) payload.displayOrder = null;
-   if (payload.displayOrder === undefined) payload.displayOrder = null;
-   return payload;
- };
- const handleConfirmSeat = (e) => { e.preventDefault(); if (!attendeeName) return; onSeatUpdate(seatToEdit.id, createPayload('taken')); closeModal(); };
- const handleReserve = () => { if (!attendeeName) return; onSeatUpdate(seatToEdit.id, createPayload('reserved')); closeModal(); };
- const handleUpdateDetails = () => { if (!attendeeName) return; onSeatUpdate(seatToEdit.id, createPayload(seatToEdit.status)); closeModal(); };
- const handleRevertToReserved = () => { if (!attendeeName) return; onSeatUpdate(seatToEdit.id, createPayload('reserved')); closeModal(); };
- const handleRemove = () => { onSeatUpdate(seatToEdit.id, { status: 'available', attendee: null, isAuthority: false, position: null, displayOrder: null }); closeModal(); };
+    const payload = { status, attendee: attendeeName, isAuthority, position: isAuthority ? position : null };
+    return payload;
+  };
+
+  const handleConfirmSeat = (e) => { e.preventDefault(); if (!attendeeName) return; onSeatUpdate(seatToEdit.id, createPayload('taken')); closeModal(); };
+  const handleReserve = () => { if (!attendeeName) return; onSeatUpdate(seatToEdit.id, createPayload('reserved')); closeModal(); };
+  const handleUpdateDetails = () => { if (!attendeeName) return; onSeatUpdate(seatToEdit.id, createPayload(seatToEdit.status)); closeModal(); };
+  const handleRemove = () => { onSeatUpdate(seatToEdit.id, { status: 'available', attendee: null, isAuthority: false, position: null }); closeModal(); };
+
+  // Organize Grid
   const seatsByRow = seats.reduce((acc, seat) => {
-   const row = seat.number.charAt(0);
-   if (!acc[row]) acc[row] = [];
-   acc[row].push(seat);
-   return acc;
- }, {});
+    let rowLabel = seat.row ? String(seat.row) : String(seat.number).charAt(0);
+    if (!acc[rowLabel]) acc[rowLabel] = [];
+    acc[rowLabel].push(seat);
+    return acc;
+  }, {});
 
+  const handleDragEnd = (event) => {
+    const { active, over } = event;
+    if (over && active.id !== over.id) {
+      onMoveReservation(active.id, over.id);
+    }
+  };
 
- const handleDragEnd = (event) => {
-   const { active, over } = event;
-   if (over && active.id !== over.id) {
-     onMoveReservation(active.id, over.id);
-   }
- };
+  return (
+    <DndContext onDragEnd={handleDragEnd}>
+      <div className="seating-layout">
+        
+        {/* Left Sidebar: Unassigned List */}
+        <div className="side-panel">
+            <UnassignedReservations
+                unassigned={unassigned}
+                onAddUnassigned={onAddUnassigned}
+                onUpdateUnassigned={onUpdateUnassigned}
+                onDeleteUnassigned={onDeleteUnassigned}
+            />
+        </div>
 
+        {/* Main Chart Area */}
+        <div className="chart-area">
+          <header className="chart-header">
+            <div>
+                <h1>Mapa del Evento</h1>
+                <p>Gestión de ubicaciones y asistentes</p>
+            </div>
+            
+            <div className="toolbar">
+                <div className="toolbar-group">
+                    <button className="tool-btn" onClick={() => onSwitchView('reserved')} title="Ver Reservados">
+                        <Users size={18}/> <span>{reservedCount}</span>
+                    </button>
+                    <button className="tool-btn" onClick={() => onSwitchView('list')} title="Ver Asistentes">
+                        <UserCheck size={18}/> <span>{takenCount}</span>
+                    </button>
+                    <button className="tool-btn" onClick={() => onSwitchView('authorities')} title="Ver Autoridades">
+                        <Star size={18}/> <span>{authoritiesCount}</span>
+                    </button>
+                </div>
+                <div className="toolbar-divider"></div>
+                <div className="toolbar-group">
+                    <button className={`tool-btn ${isSwapMode ? 'active-mode' : ''}`} onClick={() => setIsSwapMode(!isSwapMode)} title="Intercambiar Asientos">
+                        <ArrowLeftRight size={18}/> {isSwapMode ? 'Cancelar' : 'Swap'}
+                    </button>
+                    <button className="tool-btn" onClick={() => onSwitchView('task')} title="Tareas">
+                        <ClipboardList size={18}/> <span>{tasks.length}</span>
+                    </button>
+                </div>
+            </div>
+          </header>
 
- return (
-   <DndContext onDragEnd={handleDragEnd}>
-     <div className={`main-layout ${isSwapMode ? 'swap-mode-active' : ''}`}>
-       <UnassignedReservations
-         unassigned={unassigned}
-         onAddUnassigned={onAddUnassigned}
-         onUpdateUnassigned={onUpdateUnassigned}
-         onDeleteUnassigned={onDeleteUnassigned}
-       />
-       <div className="app-container">
-         <div className="header-controls">
-           <h1>Event Seating Chart</h1>
-           {/* UPDATED: Button container with two rows */}
-           <div className="view-buttons-container">
-             <div className="button-row">
-               <button className="view-list-btn reserved" onClick={() => onSwitchView('reserved')}>Reserved ({reservedCount})</button>
-               <button className="view-list-btn attendees" onClick={() => onSwitchView('list')}>Attendees ({takenCount})</button>
-               <button className="view-list-btn authorities" onClick={() => onSwitchView('authorities')}>Authorities ({authoritiesCount})</button>
-             </div>
-             <div className="button-row">
-               {isSwapMode ? (
-                 <button className="view-list-btn swap-active" onClick={cancelSwap}>Cancel Swap</button>
-               ) : (
-                 <button className="view-list-btn swap" onClick={() => setIsSwapMode(true)}>Swap Seats</button>
-               )}
-               <button className="view-list-btn tasks" onClick={() => onSwitchView('task')}>Tasks ({tasks.length})</button>
-             </div>
-           </div>
-         </div>
-         {isSwapMode && (
-           <div className="swap-banner">
-             {firstSeatToSwap ? `Select second seat to swap with ${firstSeatToSwap.number}` : 'Swap Mode: Select first occupied seat'}
-           </div>
-         )}
-         <div className="screen">STAGE</div>
-         <div className="seating-chart-container">
-           <div className="seating-block">
-               {Object.entries(seatsByRow).map(([row, seatsInRow]) => (
-               <div className="seat-row" key={row}>
-                   <div className="row-label">{row}</div>
-                   {seatsInRow.map((seat) => (
-                   <Seat
-                       key={seat.id}
-                       seat={seat}
-                       onClick={handleSeatClick}
-                       isSwapCandidate={isSwapMode && (seat.status === 'taken' || seat.status === 'reserved')}
-                       isFirstSwapSeat={firstSeatToSwap && firstSeatToSwap.id === seat.id}
-                   />
-                   ))}
-                   <div className="row-label">{row}</div>
-               </div>
-               ))}
-           </div>
-         </div>
-         <div className="legend">
-           <div className="legend-item"><div className="seat available"></div><span>Available</span></div>
-           <div className="legend-item"><div className="seat reserved"></div><span>Reserved</span></div>
-           <div className="legend-item"><div className="seat taken"></div><span>Taken</span></div>
-         </div>
-         {seatToEdit && (
-           <div className="modal-overlay">
-             <div className="modal-content">
-               <button type="button" className="close-modal-btn" onClick={closeModal}>×</button>
-               <h2>Seat {seatToEdit.number}</h2>
-               <form>
-                 <input type="text" className="attendee-input" placeholder="Enter attendee's name" value={attendeeName} onChange={(e) => setAttendeeName(e.target.value)} autoFocus required />
-                 <div className="authority-checkbox">
-                   <input type="checkbox" id="authority-check" checked={isAuthority} onChange={(e) => setIsAuthority(e.target.checked)} />
-                   <label htmlFor="authority-check">Authority</label>
-                 </div>
-                 {isAuthority && (
-                   <input type="text" className="attendee-input" placeholder="Enter position" value={position} onChange={(e) => setPosition(e.target.value)} required />
-                 )}
-                 <div className="modal-buttons">
-                   {seatToEdit.status === 'available' && (<>
-                     <button type="button" className="btn-reserve" onClick={handleReserve}>Reserve</button>
-                     <button type="button" className="btn-assign" onClick={handleConfirmSeat}>Assign</button>
-                   </>)}
-                   {seatToEdit.status === 'reserved' && (<>
-                     <button type="button" className="btn-update" onClick={handleUpdateDetails}>Update</button>
-                     <button type="button" className="btn-assign" onClick={handleConfirmSeat}>Confirm Seat</button>
-                     <button type="button" className="btn-remove" onClick={handleRemove}>Cancel Reservation</button>
-                   </>)}
-                   {seatToEdit.status === 'taken' && (<>
-                     <button type="button" className="btn-revert" onClick={handleRevertToReserved}>Revert to Reserved</button>
-                     <button type="button" className="btn-update" onClick={handleUpdateDetails}>Update</button>
-                     <button type="button" className="btn-remove" onClick={handleRemove}>Remove Attendee</button>
-                   </>)}
-                 </div>
-               </form>
-             </div>
-           </div>
-         )}
-       </div>
-     </div>
-   </DndContext>
- );
+          {isSwapMode && (
+            <div className="swap-banner">
+              <ArrowLeftRight size={16}/>
+              {firstSeatToSwap 
+                ? `Seleccione el segundo asiento para intercambiar con ${firstSeatToSwap.number}` 
+                : 'Modo Intercambio: Seleccione el primer asiento ocupado'}
+            </div>
+          )}
+
+          <div className="stage-container">
+              <div className="stage-curve">ESCENARIO PRINCIPAL</div>
+          </div>
+
+          <div className="grid-viewport">
+            <div className="seating-grid">
+                {Object.entries(seatsByRow).map(([row, seatsInRow]) => (
+                <div className="grid-row" key={row}>
+                    <div className="row-marker left">{row}</div>
+                    <div className="seats-track">
+                        {seatsInRow.map((seat) => (
+                        <Seat
+                            key={seat.id}
+                            seat={seat}
+                            onClick={handleSeatClick}
+                            isSwapCandidate={isSwapMode && (seat.status === 'taken' || seat.status === 'reserved')}
+                            isFirstSwapSeat={firstSeatToSwap && firstSeatToSwap.id === seat.id}
+                        />
+                        ))}
+                    </div>
+                    <div className="row-marker right">{row}</div>
+                </div>
+                ))}
+            </div>
+          </div>
+
+          <div className="floating-legend">
+            <div className="legend-pill"><span className="dot available"></span>Libre</div>
+            <div className="legend-pill"><span className="dot reserved"></span>Reservado</div>
+            <div className="legend-pill"><span className="dot taken"></span>Ocupado</div>
+            <div className="legend-pill"><span className="dot authority"></span>VIP</div>
+          </div>
+        </div>
+
+        {/* Edit Modal */}
+        {seatToEdit && (
+            <div className="modal-overlay">
+              <div className="modal-content seat-modal">
+                <div className="modal-header-simple">
+                    <h3>Asiento {seatToEdit.number}</h3>
+                    <button onClick={closeModal}><X size={20}/></button>
+                </div>
+                
+                <form className="seat-form">
+                  <div className="form-group">
+                      <label><User size={14}/> Nombre del Asistente</label>
+                      <input 
+                        type="text" 
+                        value={attendeeName} 
+                        onChange={(e) => setAttendeeName(e.target.value)} 
+                        placeholder="Nombre completo..." 
+                        autoFocus 
+                      />
+                  </div>
+                  
+                  <div className="form-group-row">
+                      <label className="checkbox-card">
+                          <input type="checkbox" checked={isAuthority} onChange={(e) => setIsAuthority(e.target.checked)} />
+                          <div className="chk-content">
+                              <span className="chk-title">Es Autoridad / VIP</span>
+                          </div>
+                      </label>
+                  </div>
+
+                  {isAuthority && (
+                    <div className="form-group fade-in">
+                        <label>Cargo / Posición</label>
+                        <input value={position} onChange={(e) => setPosition(e.target.value)} placeholder="Ej. Gerente General" />
+                    </div>
+                  )}
+
+                  <div className="modal-actions-col">
+                    {seatToEdit.status === 'available' && (
+                        <div className="btn-group">
+                            <button type="button" className="btn-secondary" onClick={handleReserve}>Reservar</button>
+                            <button type="button" className="btn-primary" onClick={handleConfirmSeat}>Confirmar</button>
+                        </div>
+                    )}
+                    {(seatToEdit.status === 'reserved' || seatToEdit.status === 'taken') && (
+                        <>
+                            <div className="btn-group">
+                                <button type="button" className="btn-primary" onClick={handleUpdateDetails}>Actualizar Datos</button>
+                                {seatToEdit.status === 'reserved' && (
+                                    <button type="button" className="btn-success" onClick={handleConfirmSeat}><Check size={16}/> Confirmar</button>
+                                )}
+                            </div>
+                            <button type="button" className="btn-text-danger" onClick={handleRemove}>Liberar Asiento</button>
+                        </>
+                    )}
+                  </div>
+                </form>
+              </div>
+            </div>
+        )}
+
+      </div>
+    </DndContext>
+  );
 }
-
 
 export default SeatingChart;
-
-
-
-
-
-

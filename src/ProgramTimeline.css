@@ -1,0 +1,134 @@
+.program-timeline {
+  padding: 20px 24px;
+}
+
+.program-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.program-header h2 {
+  margin: 0;
+  color: var(--color-text);
+}
+
+.program-header p {
+  margin: 4px 0 0;
+  color: var(--color-muted);
+}
+
+.program-add {
+  display: grid;
+  grid-template-columns: 1.2fr 0.7fr 1.2fr auto;
+  gap: 10px;
+  align-items: center;
+}
+
+.program-add input {
+  border-radius: 12px;
+  border: 1px solid var(--color-border);
+  padding: 10px 12px;
+}
+
+.program-rail {
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  padding: 8px 2px 8px 2px;
+}
+
+.program-card {
+  min-width: 260px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  padding: 14px;
+  box-shadow: var(--shadow-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.program-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.program-order {
+  font-weight: 700;
+  color: var(--color-primary);
+}
+
+.program-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.icon-btn {
+  border: 1px solid var(--color-border);
+  background: white;
+  border-radius: 10px;
+  padding: 4px 8px;
+  cursor: pointer;
+}
+
+.icon-btn.danger {
+  color: #e53e3e;
+  border-color: rgba(229, 83, 62, 0.3);
+}
+
+.program-title {
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.program-time {
+  font-size: 0.9rem;
+  color: var(--color-muted);
+}
+
+.program-detail {
+  font-size: 0.9rem;
+  color: var(--color-text);
+}
+
+.program-fields input,
+.program-fields textarea {
+  width: 100%;
+}
+
+.program-inline-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 6px;
+}
+
+.program-empty {
+  padding: 16px;
+  color: var(--color-muted);
+}
+
+.pill-btn {
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  padding: 8px 14px;
+  background: white;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.pill-btn.primary {
+  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
+  color: white;
+  border: none;
+}
+
+.pill-btn.ghost {
+  background: white;
+}

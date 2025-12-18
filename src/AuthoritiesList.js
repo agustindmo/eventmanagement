@@ -1,103 +1,77 @@
 import React from 'react';
 import {
-  DndContext,
-  closestCenter,
-  KeyboardSensor,
-  PointerSensor,
-  useSensor,
-  useSensors,
+  DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors,
 } from '@dnd-kit/core';
 import {
-  arrayMove,
-  SortableContext,
-  sortableKeyboardCoordinates,
-  verticalListSortingStrategy,
-  useSortable,
+  arrayMove, SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy, useSortable,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { GripVertical, ArrowLeft, Star } from 'lucide-react';
 import './AuthoritiesList.css';
 
-// A separate component for each draggable list item
 function SortableAuthorityItem({ authority }) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging, // This detects if the item is currently being dragged
-  } = useSortable({ id: authority.id });
-
-  // Apply styles for dragging animation and visual feedback
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: authority.id });
+  
   const style = {
     transform: CSS.Transform.toString(transform),
     transition,
-    opacity: isDragging ? 0.5 : 1, // Make the item semi-transparent while dragging
+    opacity: isDragging ? 0.5 : 1,
+    zIndex: isDragging ? 100 : 1,
   };
 
   return (
-    <li ref={setNodeRef} style={style} {...attributes} className="authority-item">
-      <div className="drag-handle" {...listeners}>::</div>
-      <div className="authority-info">
-        <span className="authority-name">{authority.attendee}</span>
-        <span className="authority-position">{authority.position}</span>
+    <li ref={setNodeRef} style={style} className="auth-item">
+      <div className="drag-handle" {...attributes} {...listeners}>
+        <GripVertical size={18} />
       </div>
-      <span className="authority-seat">{authority.number}</span>
+      <div className="auth-info">
+        <span className="auth-name">{authority.attendee}</span>
+        <span className="auth-role">{authority.position || 'Autoridad'}</span>
+      </div>
+      <div className="auth-seat-badge">{authority.number}</div>
     </li>
   );
 }
 
-// The main list component
-function AuthoritiesList({ authorities, onSwitchView, onReorder }) {
-  // Set up sensors to detect user input (mouse clicks, keyboard)
+function AuthoritiesList({ authorities, onReorder, onSwitchView }) {
   const sensors = useSensors(
     useSensor(PointerSensor),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    })
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
 
-  // This function is called when a user finishes dragging an item
   const handleDragEnd = (event) => {
     const { active, over } = event;
-
     if (over && active.id !== over.id) {
       const oldIndex = authorities.findIndex((auth) => auth.id === active.id);
       const newIndex = authorities.findIndex((auth) => auth.id === over.id);
-      // Call the onReorder function from App.js with the newly sorted array
       onReorder(arrayMove(authorities, oldIndex, newIndex));
     }
   };
 
   return (
-    <div className="attendee-list-container">
-      <div className="header-controls">
-        <h1>Authorities List ({authorities.length})</h1>
-        <button className="view-chart-btn" onClick={onSwitchView}>
-          Back to Seating Chart
-        </button>
+    <div className="list-view-container">
+      <div className="list-header">
+        <button className="back-btn" onClick={onSwitchView}><ArrowLeft size={20}/></button>
+        <div>
+            <h1>Orden de Precedencia</h1>
+            <p className="subtitle">{authorities.length} Autoridades asignadas</p>
+        </div>
       </div>
-      <DndContext
-        sensors={sensors}
-        collisionDetection={closestCenter}
-        onDragEnd={handleDragEnd}
-      >
-        <SortableContext
-          items={authorities.map(auth => auth.id)} // Provide a list of unique IDs
-          strategy={verticalListSortingStrategy}
-        >
-          <ul className="authority-list">
-            {authorities.map((auth) => (
-              <SortableAuthorityItem key={auth.id} authority={auth} />
-            ))}
-          </ul>
-        </SortableContext>
-      </DndContext>
+      
+      <div className="list-content">
+        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+            <SortableContext items={authorities.map(auth => auth.id)} strategy={verticalListSortingStrategy}>
+            <ul className="auth-list">
+                {authorities.map((auth) => (
+                <SortableAuthorityItem key={auth.id} authority={auth} />
+                ))}
+            </ul>
+            </SortableContext>
+        </DndContext>
+        {authorities.length === 0 && <div className="empty-state">No hay autoridades asignadas.</div>}
+      </div>
     </div>
   );
 }
 
 export default AuthoritiesList;
-
-
-

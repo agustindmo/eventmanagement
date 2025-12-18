@@ -1,20 +1,23 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { ref, onValue, update, push, remove } from 'firebase/database';
+import { ref, onValue, update, push, remove, set } from 'firebase/database';
 import { db } from './firebase';
 import SeatingChart from './SeatingChart';
 import AttendeeList from './AttendeeList';
 import ReservedList from './ReservedList';
 import AuthoritiesList from './AuthoritiesList';
 import TaskList from './TaskList';
+import ProgramTimeline from './ProgramTimeline';
 import './App.css';
 
 
 // This component now contains all the logic for the Seating Module.
 function SeatingApp({ onNavigate }) {
  const [view, setView] = useState('chart');
+ const [mainTab, setMainTab] = useState('seating');
  const [seats, setSeats] = useState([]);
  const [unassigned, setUnassigned] = useState([]);
  const [tasks, setTasks] = useState([]);
+ const [program, setProgram] = useState([]);
  const [loadingData, setLoadingData] = useState(true);
  const dataStateRef = useRef();
 
@@ -39,8 +42,11 @@ function SeatingApp({ onNavigate }) {
        ? Object.values(data.tasks).sort((a, b) => a.order - b.order)
        : [];
 
+     const programData = data.eventProgram
+       ? Object.values(data.eventProgram).sort((a, b) => (a.order || 0) - (b.order || 0))
+       : [];
 
-     const stableData = { seats: seatsData, unassigned: unassignedData, tasks: tasksData };
+     const stableData = { seats: seatsData, unassigned: unassignedData, tasks: tasksData, program: programData };
      const incomingDataString = JSON.stringify(stableData);
 
 
@@ -51,6 +57,7 @@ function SeatingApp({ onNavigate }) {
      setSeats(seatsData);
      setUnassigned(unassignedData);
      setTasks(tasksData);
+     setProgram(programData);
      setLoadingData(false);
    }, (error) => {
      console.error("Firebase read failed: ", error);
@@ -159,6 +166,36 @@ function SeatingApp({ onNavigate }) {
  };
 
 
+ // Program handlers
+ const handleProgramAdd = async (payload) => {
+   const newRef = push(ref(db, 'eventProgram'));
+   const order = program.length;
+   await set(newRef, { id: newRef.key, order, ...payload });
+ };
+
+ const handleProgramUpdate = async (id, dataToUpdate) => {
+   await update(ref(db, `eventProgram/${id}`), dataToUpdate);
+ };
+
+ const handleProgramDelete = async (id) => {
+   await remove(ref(db, `eventProgram/${id}`));
+ };
+
+ const handleProgramMove = async (id, direction) => {
+   const index = program.findIndex((p) => p.id === id);
+   if (index === -1) return;
+   const targetIndex = direction === 'left' ? index - 1 : index + 1;
+   if (targetIndex < 0 || targetIndex >= program.length) return;
+   const swapped = [...program];
+   [swapped[index], swapped[targetIndex]] = [swapped[targetIndex], swapped[index]];
+   const updates = {};
+   swapped.forEach((item, idx) => {
+     updates[`/eventProgram/${item.id}/order`] = idx;
+   });
+   await update(ref(db), updates);
+ };
+
+
  const handleTaskCreate = async (person) => {
    const newTaskRef = push(ref(db, 'tasks'));
    const taskData = { key: newTaskRef.key, seatId: person.id, attendee: person.attendee, number: person.number, order: tasks.length };
@@ -195,6 +232,17 @@ function SeatingApp({ onNavigate }) {
 
 
  const renderView = () => {
+   if (mainTab === 'program') {
+     return (
+       <ProgramTimeline
+         items={program}
+         onAdd={handleProgramAdd}
+         onUpdate={handleProgramUpdate}
+         onDelete={handleProgramDelete}
+         onMove={handleProgramMove}
+       />
+     );
+   }
    switch (view) {
      case 'list':
        return <AttendeeList attendees={attendees} onSwitchView={() => setView('chart')} />;
@@ -221,11 +269,19 @@ function SeatingApp({ onNavigate }) {
  };
 
 
- return (
+  return (
    <>
      <button className="back-button-main" onClick={() => onNavigate('dashboard')}>
        &larr; Back to Dashboard
      </button>
+     <div className="module-tabs">
+       <button className={`pill-btn ${mainTab === 'seating' ? 'primary' : 'ghost'}`} onClick={() => setMainTab('seating')}>
+         Seating chart
+       </button>
+       <button className={`pill-btn ${mainTab === 'program' ? 'primary' : 'ghost'}`} onClick={() => setMainTab('program')}>
+         Programa (minuto a minuto)
+       </button>
+     </div>
      {loadingData ? <div className="loading-screen">Loading Seating Data...</div> : renderView()}
    </>
  );

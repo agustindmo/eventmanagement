@@ -8,9 +8,10 @@ const MAP_BACKGROUND_URL = 'https://i.postimg.cc/Fz9G1thG/Whats-App-Image-2025-1
 
 
 // A draggable "tag" for a client, placed on the map
-const DraggableClientTag = ({ tag, isDragging }) => {
+const DraggableClientTag = ({ tag, isDragging, disableDrag, onTagClick }) => {
  const { attributes, listeners, setNodeRef } = useDraggable({
    id: tag.id,
+   disabled: disableDrag
  });
  const style = {
    left: `${tag.x}px`,
@@ -18,16 +19,22 @@ const DraggableClientTag = ({ tag, isDragging }) => {
    opacity: isDragging ? 0.5 : 1,
  };
  return (
-   <div ref={setNodeRef} style={style} {...listeners} {...attributes} className={`client-tag ${tag.statusClass}`}>
+   <div
+     ref={setNodeRef}
+     style={style}
+     {...(disableDrag ? {} : listeners)}
+     {...attributes}
+     className={`client-tag ${tag.statusClass} ${disableDrag ? 'locked' : ''}`}
+     onClick={() => onTagClick(tag)}
+   >
      <span className="tag-booth">#{tag.boothNumber}</span>
-     <span className="tag-name">{tag.clientName}</span>
-   </div>
+  </div>
  );
 };
 
 
 // The main map component
-function ClientMap({ clientTags, onTagMove }) {
+function ClientMap({ clientTags, onTagMove, disableDrag = false, onTagClick = () => {} }) {
  const [activeTag, setActiveTag] = React.useState(null);
 
 
@@ -54,7 +61,7 @@ function ClientMap({ clientTags, onTagMove }) {
      <div className="client-map-container">
        <div className="map-background" style={{ backgroundImage: `url(${MAP_BACKGROUND_URL})` }}>
          {clientTags.map(tag => (
-           <DraggableClientTag key={tag.id} tag={tag} isDragging={activeTag?.id === tag.id} />
+           <DraggableClientTag key={tag.id} tag={tag} isDragging={activeTag?.id === tag.id} disableDrag={disableDrag} onTagClick={onTagClick} />
          ))}
        </div>
      </div>
@@ -62,7 +69,6 @@ function ClientMap({ clientTags, onTagMove }) {
        {activeTag ?
          <div className={`client-tag is-overlay ${activeTag.statusClass}`}>
            <span className="tag-booth">#{activeTag.boothNumber}</span>
-           <span className="tag-name">{activeTag.clientName}</span>
          </div>
        : null}
      </DragOverlay>

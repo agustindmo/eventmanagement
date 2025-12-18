@@ -1,380 +1,377 @@
 import React, { useState, useEffect } from 'react';
-import { DndContext, useDraggable, useDroppable } from '@dnd-kit/core';
 import { db, storage } from './firebase';
 import { ref, onValue, set, push, update, remove } from 'firebase/database';
 import { ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage';
-import AgendaView from './AgendaView'; // Import the new component
+import { 
+  Calendar, Clock, MapPin, Users, Mic, Plus, Trash2, Edit2, X, Save, Image as ImageIcon 
+} from 'lucide-react';
 import './Conferences.css';
 
+const createParticipantId = () => `spk_${Date.now()}_${Math.random().toString(16).slice(2)}`;
 
-// --- (EventModal and TimeSlot sub-components are unchanged from the previous complete version) ---
+const normalizeParticipants = (raw) => {
+  if (!raw) return [];
+  const list = Array.isArray(raw) ? raw : Object.values(raw);
+  return list
+    .filter(Boolean)
+    .map((p) => ({
+      id: p.id || createParticipantId(),
+      name: p.name || '',
+      role: p.role || 'Speaker',
+      company: p.company || '',
+      picUrl: p.picUrl || '',
+    }));
+};
+
+// --- Subcomponent: Event Modal (Add/Edit) ---
 function EventModal({ day, dayIndex, existingEvent, onSave, onDelete, onClose }) {
- const [formStep, setFormStep] = useState(0);
- const [topic, setTopic] = useState(existingEvent?.topic || '');
- const [type, setType] = useState(existingEvent?.type || 'Conference');
- const [startTime, setStartTime] = useState(existingEvent?.startTime || '09:00');
- const [endTime, setEndTime] = useState(existingEvent?.endTime || '10:00');
- const [participants, setParticipants] = useState(existingEvent?.participants || [{ name: '', nationality: 'Local', language: 'English', picUrl: '', cv: '' }]);
- const [numParticipants, setNumParticipants] = useState(existingEvent?.participants?.length || 1);
- const [isUploading, setIsUploading] = useState(false);
+  const [topic, setTopic] = useState(existingEvent?.topic || '');
+  const [type, setType] = useState(existingEvent?.type || 'Conferencia'); // Conferencia, Panel, Workshop
+  const [startTime, setStartTime] = useState(existingEvent?.startTime || '09:00');
+  const [endTime, setEndTime] = useState(existingEvent?.endTime || '10:00');
+  const [location, setLocation] = useState(existingEvent?.location || 'Auditorio Principal');
+  const [participants, setParticipants] = useState(normalizeParticipants(existingEvent?.participants));
+  const [uploadingById, setUploadingById] = useState({});
 
+  // Manage Participants
+  const addParticipant = () => {
+    setParticipants([...participants, { id: createParticipantId(), name: '', role: 'Speaker', company: '', picUrl: '' }]);
+  };
 
- useEffect(() => {
-   const diff = numParticipants - participants.length;
-   if (diff > 0) {
-     const newPs = Array(diff).fill().map(() => ({ name: '', nationality: 'Local', language: 'English', picUrl: '', cv: '' }));
-     setParticipants(p => [...p, ...newPs]);
-   } else if (diff < 0) {
-     setParticipants(p => p.slice(0, numParticipants));
-   }
- }, [numParticipants, participants.length]);
+  const updateParticipant = (index, field, value) => {
+    const updated = [...participants];
+    updated[index] = { ...updated[index], [field]: value };
+    setParticipants(updated);
+  };
 
+  const removeParticipant = (index) => {
+    const updated = [...participants];
+    updated.splice(index, 1);
+    setParticipants(updated);
+  };
 
- const handleFileUpload = async (index, file) => {
-   if (!file) return;
-   setIsUploading(true);
-   const filePath = `pictures/${Date.now()}_${file.name}`;
-   const fileStorageRef = storageRef(storage, filePath);
-   try {
-     const snapshot = await uploadBytes(fileStorageRef, file);
-     const downloadURL = await getDownloadURL(snapshot.ref);
-     const newParticipants = [...participants];
-     newParticipants[index]['picUrl'] = downloadURL;
-     setParticipants(newParticipants);
-   } catch (error) { console.error("Upload failed:", error); alert("Upload failed."); }
-   finally { setIsUploading(false); }
- };
-  const handleParticipantChange = (index, field, value) => {
-   const newParticipants = [...participants];
-   newParticipants[index][field] = value;
-   setParticipants(newParticipants);
- };
+  const handleFileUpload = async (index, file) => {
+    if (!file) return;
+    const currentId = participants[index]?.id || createParticipantId();
+    setUploadingById((prev) => ({ ...prev, [currentId]: true }));
+    const safeName = file.name.replace(/[^\w.\-]+/g, '_');
+    const filePath = `speakers/${currentId}/${Date.now()}_${safeName}`;
+    const fileRef = storageRef(storage, filePath);
+    try {
+      const snapshot = await uploadBytes(fileRef, file, { contentType: file.type || 'image/*' });
+      const downloadURL = await getDownloadURL(snapshot.ref);
+      updateParticipant(index, 'picUrl', downloadURL);
+    } catch (error) {
+      console.error("Error upload:", error);
+      const message = error?.code ? `${error.code}` : 'unknown';
+      alert(`Error al subir imagen (${message}). Verifique permisos de Storage y autenticaciA3n.`);
+    } finally {
+      setUploadingById((prev) => ({ ...prev, [currentId]: false }));
+    }
+  };
 
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    const eventData = { 
+      dayIndex, 
+      topic, 
+      type, 
+      startTime, 
+      endTime, 
+      location, 
+      participants 
+    };
+    onSave(eventData);
+  };
 
- const handleSubmit = (e) => {
-   e.preventDefault();
-   const [startHour] = startTime.split(':').map(Number);
-   const eventData = { dayIndex, time: startHour, startTime, endTime, topic, type, participants };
-   onSave(eventData);
- };
-  const languageOptions = ["English", "Spanish", "French", "German", "Mandarin", "Other"];
+  const isUploading = Object.values(uploadingById).some(Boolean);
 
+  return (
+    <div className="modal-overlay">
+      <div className="modal-content conference-modal">
+        <div className="modal-header">
+            <h2>{existingEvent ? 'Editar Sesión' : 'Nueva Sesión'}</h2>
+            <button className="close-modal-btn" onClick={onClose}><X size={24}/></button>
+        </div>
+        <div className="modal-subtitle">
+            <Calendar size={16}/> {day}
+        </div>
+        
+        <form onSubmit={handleSubmit} className="conference-form">
+          {/* Session Details */}
+          <div className="form-section">
+              <div className="form-group">
+                  <label>Título / Tema</label>
+                  <input value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="Ej. El Futuro de la IA" required />
+              </div>
+              
+              <div className="form-row">
+                  <div className="form-group">
+                      <label>Tipo</label>
+                      <select value={type} onChange={(e) => setType(e.target.value)}>
+                          <option>Conferencia</option>
+                          <option>Panel</option>
+                          <option>Workshop</option>
+                          <option>Networking</option>
+                      </select>
+                  </div>
+                  <div className="form-group">
+                      <label>Ubicación (Sala)</label>
+                      <input value={location} onChange={(e) => setLocation(e.target.value)} />
+                  </div>
+              </div>
 
- return (
-   <div className="modal-overlay">
-     <div className="modal-content conference-modal">
-       <button className="close-modal-btn" onClick={onClose}>×</button>
-       <h2>{existingEvent ? 'Edit Event' : 'Add Event'}</h2>
-       <p>Date: <strong>{day}</strong></p>
-       <form onSubmit={handleSubmit} className="event-form">
-         {formStep === 0 && (
-           <div className="form-step">
-             <input type="text" value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="Event Topic" required />
-             <div className="time-input-container">
-               <label htmlFor="start-time">Start:</label>
-               <input type="time" id="start-time" value={startTime} onChange={(e) => setStartTime(e.target.value)} required />
-               <label htmlFor="end-time">End:</label>
-               <input type="time" id="end-time" value={endTime} onChange={(e) => setEndTime(e.target.value)} required />
-             </div>
-             <div className="event-type-select">
-               <label><input type="radio" value="Conference" checked={type === 'Conference'} onChange={() => setType('Conference')} /> Conference</label>
-               <label><input type="radio" value="Round Table" checked={type === 'Round Table'} onChange={() => setType('Round Table')} /> Round Table</label>
-             </div>
-             <div className="num-participants-container">
-               <label htmlFor="num-participants">Number of Participants:</label>
-               <input type="number" id="num-participants" min="1" value={numParticipants} onChange={(e) => setNumParticipants(Math.max(1, parseInt(e.target.value, 10)))} />
-             </div>
-             <div className="modal-buttons">
-               <button type="button" className="btn-assign" onClick={() => setFormStep(1)}>Next &rarr;</button>
-             </div>
-           </div>
-         )}
+              <div className="form-row">
+                  <div className="form-group">
+                      <label>Hora Inicio</label>
+                      <input type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} required />
+                  </div>
+                  <div className="form-group">
+                      <label>Hora Fin</label>
+                      <input type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} required />
+                  </div>
+              </div>
+          </div>
 
+          {/* Speakers Section */}
+          <div className="form-section speakers-section">
+              <div className="section-header">
+                  <h3>Participantes / Speakers</h3>
+                  <button type="button" className="btn-link" onClick={addParticipant}><Plus size={14}/> Agregar</button>
+              </div>
+              
+              <div className="speakers-list-form">
+                  {participants.map((p, i) => (
+                      <div key={p.id || i} className="speaker-form-row">
+                          <div className="speaker-avatar-upload">
+                              {p.picUrl ? <img src={p.picUrl} alt="Speaker" /> : <div className="placeholder"><ImageIcon size={16}/></div>}
+                              <input
+                                type="file"
+                                id={`file-${p.id}`}
+                                className="hidden-input"
+                                accept="image/*"
+                                onChange={(e) => handleFileUpload(i, e.target.files[0])}
+                              />
+                              <button
+                                type="button"
+                                className="upload-trigger"
+                                onClick={() => document.getElementById(`file-${p.id}`)?.click()}
+                                disabled={!!uploadingById[p.id]}
+                              >
+                                {uploadingById[p.id] ? '...' : 'Subir'}
+                              </button>
+                          </div>
+                          <div className="speaker-inputs">
+                              <input value={p.name} onChange={(e) => updateParticipant(i, 'name', e.target.value)} placeholder="Nombre Completo" />
+                              <input value={p.role} onChange={(e) => updateParticipant(i, 'role', e.target.value)} placeholder="Cargo / Rol" />
+                              <input value={p.company} onChange={(e) => updateParticipant(i, 'company', e.target.value)} placeholder="Empresa" />
+                          </div>
+                          <button type="button" className="btn-icon-danger" onClick={() => removeParticipant(i)}><Trash2 size={16}/></button>
+                      </div>
+                  ))}
+                  {participants.length === 0 && <p className="empty-text">No hay speakers asignados.</p>}
+              </div>
+          </div>
 
-         {formStep > 0 && (
-           <div className="form-step">
-             <h3>Participant {formStep} of {numParticipants}</h3>
-             <div className="participant-form">
-               <input type="text" value={participants[formStep - 1]?.name} onChange={(e) => handleParticipantChange(formStep - 1, 'name', e.target.value)} placeholder={`Participant ${formStep} Name`} required />
-               <select value={participants[formStep - 1]?.nationality} onChange={(e) => handleParticipantChange(formStep - 1, 'nationality', e.target.value)}>
-                   <option value="Local">Local</option>
-                   <option value="International">International</option>
-               </select>
-               <select value={participants[formStep - 1]?.language} onChange={(e) => handleParticipantChange(formStep - 1, 'language', e.target.value)}>
-                 {languageOptions.map(lang => <option key={lang} value={lang}>{lang}</option>)}
-               </select>
-               <textarea value={participants[formStep - 1]?.cv || ''} onChange={(e) => handleParticipantChange(formStep - 1, 'cv', e.target.value)} placeholder="Enter CV text here..."></textarea>
-               <div className="file-inputs">
-                 <input type="file" id={`pic-${formStep}`} accept="image/*" onChange={(e) => handleFileUpload(formStep - 1, e.target.files[0])} />
-                 <label htmlFor={`pic-${formStep}`} className="file-label">{participants[formStep - 1]?.picUrl ? "Change Pic" : "Upload Pic"}</label>
-                 {participants[formStep - 1]?.picUrl && <img src={participants[formStep - 1]?.picUrl} alt="Preview" className="pic-preview" />}
-               </div>
-             </div>
-             <div className="modal-buttons navigation-buttons">
-               <button type="button" className="btn-cancel" onClick={() => setFormStep(formStep - 1)}>&larr; Back</button>
-               {isUploading && <div className="upload-indicator">Uploading...</div>}
-               {existingEvent && <button type="button" className="btn-remove" onClick={onDelete}>Delete</button>}
-               {formStep < numParticipants ? (
-                 <button type="button" className="btn-assign" onClick={() => setFormStep(formStep + 1)}>Next &rarr;</button>
-               ) : (
-                 <button type="submit" className="btn-assign" disabled={isUploading}>{existingEvent ? 'Update' : 'Save'}</button>
-               )}
-             </div>
-           </div>
-         )}
-       </form>
-     </div>
-   </div>
- );
+          <div className="modal-footer">
+            {existingEvent && (
+                <button type="button" className="btn-delete" onClick={onDelete}><Trash2 size={18}/> Eliminar Sesión</button>
+            )}
+            <button type="submit" className="btn-save" disabled={isUploading}><Save size={18}/> Guardar Sesión</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
 }
-function TimeSlot({ day, dayIndex, time, onDoubleClick }) {
- const hour = parseInt(time.split(':')[0], 10);
- const { setNodeRef } = useDroppable({
-   id: `${dayIndex}-${hour}`,
-   data: { day: dayIndex, time: hour },
- });
-
-
- return (
-   <div ref={setNodeRef} className="time-slot" onDoubleClick={() => onDoubleClick({ day, dayIndex, time: hour })}>
-     <div className="time-label">{time}</div>
-   </div>
- );
-}
-
-
-
-
-// --- SIMPLIFIED Event Card for Calendar View ---
-function EventCard({ event, onEdit }) {
- const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: event.id });
-  const startTime = event.startTime || '00:00';
- const endTime = event.endTime || '00:00';
- const start = new Date(`1970-01-01T${startTime}`);
- const end = new Date(`1970-01-01T${endTime}`);
- const durationMinutes = Math.max((end - start) / (1000 * 60), 15);
- const cardHeight = (durationMinutes / 60) * 80;
- const startMinute = start.getMinutes();
- const topPosition = (startMinute / 60) * 80;
-
-
- const style = {
-   transform: `translate3d(0, ${transform?.y ?? 0}px, 0)`,
-   opacity: isDragging ? 0.5 : 1,
-   position: 'absolute',
-   top: `${topPosition}px`,
-   height: `${Math.max(cardHeight - 4, 30)}px`,
-   zIndex: isDragging ? 20 : 10,
- };
-
-
- return (
-   <div ref={setNodeRef} style={style} {...attributes} {...listeners} className="event-card" onClick={(e) => { e.stopPropagation(); onEdit(event); }}>
-     <h4 className="event-topic">{startTime} - {event.topic}</h4>
-     <p className="event-type">{event.type}</p>
-     {event.participants && <p className="event-card-participants">{event.participants.map(p => p.name).join(', ')}</p>}
-   </div>
- );
-}
-
-
-
 
 // --- Main Conferences Component ---
 function Conferences({ onNavigate }) {
- const [dateRange, setDateRange] = useState({ start: '', end: '' });
- const [days, setDays] = useState([]);
- const [showCalendar, setShowCalendar] = useState(false);
- const [modalInfo, setModalInfo] = useState(null);
- const [events, setEvents] = useState([]);
- const [isLoading, setIsLoading] = useState(true);
- const [activeDayIndex, setActiveDayIndex] = useState(0);
- const [currentView, setCurrentView] = useState('calendar'); // 'calendar' or 'agenda'
+  const [setupData, setSetupData] = useState({ startDate: '', numDays: 0 });
+  const [days, setDays] = useState([]);
+  const [conferenceDays, setConferenceDays] = useState([]);
+  const [activeDayIndex, setActiveDayIndex] = useState(0);
+  const [events, setEvents] = useState([]);
+  const [modalInfo, setModalInfo] = useState(null); // { dayIndex, event? }
+  const [isLoading, setIsLoading] = useState(true);
 
+  useEffect(() => {
+    // Fetch schedule days and filter only conference days
+    onValue(ref(db, 'eventInfo/schedule'), (snapshot) => {
+      const sched = snapshot.val();
+      if (sched) {
+        const arr = Array.isArray(sched) ? sched : Object.values(sched);
+        const filtered = arr
+          .map((day, idx) => ({ ...day, scheduleIndex: idx }))
+          .filter((day) => day.isConference);
+        setConferenceDays(filtered);
+        setDays(filtered.map((d) => new Date(d.date)));
+      }
+    });
 
- useEffect(() => {
-   const confRef = ref(db, 'conferences');
-   const unsubscribe = onValue(confRef, (snapshot) => {
-     const data = snapshot.val() || {};
-     const setupData = data.setup;
-     if (setupData && setupData.startDate && setupData.endDate) {
-       setDateRange({ start: setupData.startDate, end: setupData.endDate });
-       const start = new Date(setupData.startDate);
-       const end = new Date(setupData.endDate);
-       const generatedDays = [];
-       let currentDate = new Date(start);
-       currentDate.setMinutes(currentDate.getMinutes() + currentDate.getTimezoneOffset());
-       while(currentDate <= end) {
-         generatedDays.push(new Date(currentDate));
-         currentDate.setDate(currentDate.getDate() + 1);
-       }
-       setDays(generatedDays);
-       setShowCalendar(true);
-     }
-     const eventsData = data.events;
-     const loadedEvents = eventsData ? Object.entries(eventsData).map(([id, data]) => ({ id, ...data })) : [];
-     setEvents(loadedEvents);
-     setIsLoading(false);
-   });
-   return () => unsubscribe();
- }, []);
+    // Fetch Setup (kept for backwards compatibility)
+    onValue(ref(db, 'conferences/setup'), (snapshot) => {
+      const data = snapshot.val();
+      if (data && data.startDate) {
+        setSetupData(data);
+        const start = new Date(data.startDate);
+        const generatedDays = [];
+        const count = data.numDays || 1;
+        for (let i = 0; i < count; i++) {
+            const current = new Date(start);
+            current.setDate(start.getDate() + i);
+            generatedDays.push(current);
+        }
+        // Only set if no schedule data
+        if (conferenceDays.length === 0) {
+          setDays(generatedDays);
+        }
+      }
+    });
 
+    // Fetch Events
+    onValue(ref(db, 'conferences/events'), (snapshot) => {
+      const data = snapshot.val();
+      const loaded = data
+        ? Object.entries(data).map(([id, val]) => ({
+            id,
+            ...val,
+            dayIndex: typeof val.dayIndex === 'string' ? parseInt(val.dayIndex, 10) : val.dayIndex,
+            dayDate: val.dayDate,
+            participants: normalizeParticipants(val.participants),
+          }))
+        : [];
+      // Sort by time
+      loaded.sort((a, b) => a.startTime.localeCompare(b.startTime));
+      setEvents(loaded);
+      setIsLoading(false);
+    });
+  }, []);
 
- const handleDateSelectionSubmit = (e) => {
-   e.preventDefault();
-   if (!dateRange.start || !dateRange.end) {
-     alert("Please select both a start and end date.");
-     return;
-   }
-   const setupRef = ref(db, 'conferences/setup');
-   set(setupRef, { startDate: dateRange.start, endDate: dateRange.end });
- };
-  const handleSaveEvent = (eventData) => {
-   if (modalInfo?.event?.id) {
-     const eventRef = ref(db, `conferences/events/${modalInfo.event.id}`);
-     update(eventRef, eventData);
-   } else {
-     const eventsRef = ref(db, 'conferences/events');
-     const newEventRef = push(eventsRef);
-     set(newEventRef, eventData);
-   }
-   setModalInfo(null);
- };
+  const handleSaveEvent = async (eventData) => {
+    const dayMeta = conferenceDays[activeDayIndex];
+    const payload = dayMeta ? { ...eventData, dayIndex: dayMeta.scheduleIndex, dayDate: dayMeta.date } : eventData;
+    if (modalInfo.event) {
+        await update(ref(db, `conferences/events/${modalInfo.event.id}`), payload);
+    } else {
+        await push(ref(db, 'conferences/events'), payload);
+    }
+    setModalInfo(null);
+  };
 
+  const handleDeleteEvent = async () => {
+      if (window.confirm("¿Eliminar esta sesión?")) {
+          await remove(ref(db, `conferences/events/${modalInfo.event.id}`));
+          setModalInfo(null);
+      }
+  };
 
- const handleDeleteEvent = () => {
-   if (modalInfo?.event?.id) {
-     if(window.confirm(`Are you sure you want to delete the event: "${modalInfo.event.topic}"?`)){
-       const eventRef = ref(db, `conferences/events/${modalInfo.event.id}`);
-       remove(eventRef);
-       setModalInfo(null);
-     }
-   }
- };
+  // Filter events for current day
+  const dayMeta = conferenceDays[activeDayIndex];
+  const currentDayEvents = events.filter(e => {
+    if (dayMeta && e.dayDate) return e.dayDate === dayMeta.date;
+    if (dayMeta) return e.dayIndex === dayMeta.scheduleIndex;
+    return e.dayIndex === activeDayIndex;
+  });
 
+  if (isLoading) return <div className="loading-screen">Cargando Agenda...</div>;
 
- const handleDragEnd = (event) => {
-   const { over, active } = event;
-   if (over) {
-     const { day, time } = over.data.current;
-     const draggedEvent = events.find(e => e.id === active.id);
-     if (draggedEvent) {
-       const eventRef = ref(db, `conferences/events/${active.id}`);
-       const start = new Date(`1970-01-01T${draggedEvent.startTime}`);
-       const end = new Date(`1970-01-01T${draggedEvent.endTime}`);
-       const duration = (end - start);
-       const newStartMinute = start.getMinutes();
-       const newStart = new Date(`1970-01-01T${String(time).padStart(2, '0')}:${String(newStartMinute).padStart(2, '0')}`);
-       const newEnd = new Date(newStart.getTime() + duration);
-       const newStartTime = `${String(newStart.getHours()).padStart(2, '0')}:${String(newStart.getMinutes()).padStart(2, '0')}`;
-       const newEndTime = `${String(newEnd.getHours()).padStart(2, '0')}:${String(newEnd.getMinutes()).padStart(2, '0')}`;
-
-
-       update(eventRef, { dayIndex: day, time: time, startTime: newStartTime, endTime: newEndTime });
-     }
-   }
- };
-
-
- const timeSlots = Array.from({ length: 24 }, (_, i) => `${String(i).padStart(2, '0')}:00`);
-
-
- if (isLoading) return <div className="loading-screen">Loading Conference Data...</div>;
-
-
- if (!showCalendar) {
-   return (
-       <div className="conferences-container setup-view">
-         <button className="back-button" onClick={() => onNavigate('dashboard')}>&larr; Back</button>
-         <h1>Conference Setup</h1>
-         <form onSubmit={handleDateSelectionSubmit} className="day-setup-form">
-           <div className="date-picker-container">
-             <div>
-               <label htmlFor="start-date">Start Date</label>
-               <input type="date" id="start-date" value={dateRange.start} onChange={(e) => setDateRange({...dateRange, start: e.target.value})} required />
-             </div>
-             <div>
-               <label htmlFor="end-date">End Date</label>
-               <input type="date" id="end-date" value={dateRange.end} onChange={(e) => setDateRange({...dateRange, end: e.target.value})} required />
-             </div>
-           </div>
-           <button type="submit" className="btn-assign">Create Calendar</button>
-         </form>
-       </div>
-     );
- }
   return (
-   <DndContext onDragEnd={handleDragEnd}>
-     <div className="conferences-container">
-       <div className="conference-header">
-         <button className="back-button" onClick={() => onNavigate('dashboard')}>&larr; Back to Dashboard</button>
-         <button
-           className="view-toggle-btn"
-           onClick={() => setCurrentView(currentView === 'calendar' ? 'agenda' : 'calendar')}
-         >
-           {currentView === 'calendar' ? 'Show Full Agenda' : 'Show Calendar View'}
-         </button>
-       </div>
-       <h1>Conference Schedule</h1>
-      
-       {currentView === 'calendar' && (
-         <>
-           <div className="day-tabs">
-             {days.map((day, index) => (
-               <button key={index} className={`day-tab ${index === activeDayIndex ? 'active' : ''}`} onClick={() => setActiveDayIndex(index)}>
-                 Day {index + 1}
-               </button>
-             ))}
-           </div>
-           <div className="calendar-grid">
-             {days.map((day, dayIndex) => (
-               <div key={dayIndex} className="calendar-day" style={{ display: dayIndex === activeDayIndex ? 'flex' : 'none' }}>
-                 <div className="day-header">
-                   <span className="day-name">{day.toLocaleDateString('en-US', { weekday: 'long' })}</span>
-                   <span className="day-number">{day.getDate()}</span>
-                 </div>
-                 <div className="time-slots">
-                   {timeSlots.map(time => {
-                     const hour = parseInt(time.split(':')[0], 10);
-                     return (
-                       <TimeSlot
-                         key={time}
-                         day={day.toLocaleDateString()}
-                         dayIndex={dayIndex}
-                         time={time}
-                         onDoubleClick={setModalInfo}
-                       />
-                     );
-                   })}
-                   {events.filter(e => e.dayIndex === dayIndex).map(event => (
-                     <div key={event.id} className="event-container" style={{top: `${event.time * 80}px`}}>
-                        <EventCard event={event} onEdit={() => setModalInfo({ day: day.toLocaleDateString(), dayIndex, event })} />
-                     </div>
-                   ))}
-                 </div>
-               </div>
-             ))}
-           </div>
-         </>
-       )}
+    <div className="conferences-container">
+      <div className="conf-header">
+          <div>
+            <h1>Agenda de Conferencias</h1>
+            <p>Gestione el cronograma académico del evento.</p>
+          </div>
+          {days.length > 0 && (
+              <button className="btn-primary" onClick={() => setModalInfo({ dayIndex: activeDayIndex })}>
+                  <Plus size={18}/> Agregar Sesión
+              </button>
+          )}
+      </div>
 
+      {days.length === 0 ? (
+          <div className="empty-state-large">
+              <Calendar size={48} />
+              <h3>No hay días configurados</h3>
+              <p>Vaya a <strong>Configuración</strong> para definir las fechas del evento.</p>
+              <button className="btn-outline" onClick={() => onNavigate('setup')}>Ir a Configuración</button>
+          </div>
+      ) : (
+          <>
+            {/* Day Tabs */}
+            <div className="days-nav">
+                {days.map((day, index) => (
+                    <button 
+                        key={index} 
+                        className={`day-nav-item ${index === activeDayIndex ? 'active' : ''}`}
+                        onClick={() => setActiveDayIndex(index)}
+                    >
+                        <span className="nav-day-label">Día {index + 1}</span>
+                        <span className="nav-date">{day.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}</span>
+                    </button>
+                ))}
+            </div>
 
-       {currentView === 'agenda' && (
-         <AgendaView days={days} events={events} />
-       )}
+            {/* Agenda List */}
+            <div className="agenda-list">
+                {currentDayEvents.length === 0 ? (
+                    <div className="empty-day-state">
+                        <p>No hay sesiones programadas para este día.</p>
+                        <button className="btn-link" onClick={() => setModalInfo({ dayIndex: activeDayIndex })}>+ Agregar la primera sesión</button>
+                    </div>
+                ) : (
+                    currentDayEvents.map(event => (
+                        <div key={event.id} className="agenda-card">
+                            <div className="card-time-col">
+                                <span className="time-start">{event.startTime}</span>
+                                <span className="time-end">{event.endTime}</span>
+                            </div>
+                            <div className="card-info-col">
+                                <div className="card-meta">
+                                    <span className={`type-badge ${event.type.toLowerCase()}`}>{event.type}</span>
+                                    <span className="location-text"><MapPin size={14}/> {event.location}</span>
+                                </div>
+                                <h3 className="event-topic">{event.topic}</h3>
+                                
+                                {event.participants && event.participants.length > 0 && (
+                                    <div className="speakers-row">
+                                        {event.participants.map((p, i) => (
+                                            <div key={i} className="speaker-chip">
+                                                {p.picUrl ? <img src={p.picUrl} alt={p.name || 'Speaker'} /> : <div className="speaker-initial">{(p.name || '?')[0]}</div>}
+                                                <div className="speaker-details">
+                                                    <span className="speaker-name">{p.name}</span>
+                                                    <span className="speaker-role">{p.company}</span>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                            <div className="card-actions-col">
+                                <button className="btn-icon" onClick={() => setModalInfo({ dayIndex: activeDayIndex, event })}>
+                                    <Edit2 size={18}/>
+                                </button>
+                            </div>
+                        </div>
+                    ))
+                )}
+            </div>
+          </>
+      )}
 
-
-       {modalInfo && <EventModal day={days[modalInfo.dayIndex]?.toLocaleDateString()} dayIndex={modalInfo.dayIndex} time={modalInfo.time} existingEvent={modalInfo.event} onSave={handleSaveEvent} onDelete={handleDeleteEvent} onClose={() => setModalInfo(null)} />}
-     </div>
-   </DndContext>
- );
+      {modalInfo && (
+          <EventModal 
+            day={days[modalInfo.dayIndex]?.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}
+            dayIndex={modalInfo.dayIndex}
+            existingEvent={modalInfo.event}
+            onClose={() => setModalInfo(null)}
+            onSave={handleSaveEvent}
+            onDelete={handleDeleteEvent}
+          />
+      )}
+    </div>
+  );
 }
 
-
 export default Conferences;
-
-
-
-
-
-

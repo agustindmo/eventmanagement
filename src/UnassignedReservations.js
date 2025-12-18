@@ -2,178 +2,176 @@ import React, { useState } from 'react';
 import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import SortableItem from './SortableItem';
+import { 
+  UserPlus, Search, X, Star, Save, Trash2, MoreVertical, User
+} from 'lucide-react';
 import './UnassignedReservations.css';
 
-
 function UnassignedReservations({ unassigned, onAddUnassigned, onUpdateUnassigned, onDeleteUnassigned }) {
- const { isOver, setNodeRef } = useDroppable({
-   id: 'unassigned-area',
- });
-  // State for the "add new" form
- const [newName, setNewName] = useState('');
- const [isAuthorityNew, setIsAuthorityNew] = useState(false);
- const [positionNew, setPositionNew] = useState('');
- const [searchTerm, setSearchTerm] = useState(''); // State for the search input
+  const { isOver, setNodeRef } = useDroppable({ id: 'unassigned-area' });
+  
+  // Add Form State
+  const [isAdding, setIsAdding] = useState(false);
+  const [newName, setNewName] = useState('');
+  const [isAuthorityNew, setIsAuthorityNew] = useState(false);
+  const [positionNew, setPositionNew] = useState('');
+  
+  // Search & Edit State
+  const [searchTerm, setSearchTerm] = useState('');
+  const [personToEdit, setPersonToEdit] = useState(null);
+  const [editedName, setEditedName] = useState('');
+  const [isAuthorityEdit, setIsAuthorityEdit] = useState(false);
+  const [positionEdit, setPositionEdit] = useState('');
 
+  const handleAddSubmit = (e) => {
+    e.preventDefault();
+    if (newName.trim()) {
+      onAddUnassigned({
+        name: newName.trim(),
+        isAuthority: isAuthorityNew,
+        position: isAuthorityNew ? positionNew.trim() : null,
+      });
+      setNewName('');
+      setPositionNew('');
+      setIsAuthorityNew(false);
+      setIsAdding(false);
+    }
+  };
 
- // State for the "edit" modal
- const [personToEdit, setPersonToEdit] = useState(null);
- const [editedName, setEditedName] = useState('');
- const [isAuthorityEdit, setIsAuthorityEdit] = useState(false);
- const [positionEdit, setPositionEdit] = useState('');
- const [showConfirmDelete, setShowConfirmDelete] = useState(false);
+  const openEditModal = (person) => {
+    setPersonToEdit(person);
+    setEditedName(person.name);
+    setIsAuthorityEdit(person.isAuthority || false);
+    setPositionEdit(person.position || '');
+  };
 
+  const handleUpdate = (e) => {
+    e.preventDefault();
+    onUpdateUnassigned(personToEdit.id, {
+      name: editedName,
+      isAuthority: isAuthorityEdit,
+      position: isAuthorityEdit ? positionEdit : null,
+    });
+    setPersonToEdit(null);
+  };
 
- const handleAddSubmit = (e) => {
-   e.preventDefault();
-   if (newName.trim()) {
-     onAddUnassigned({
-       name: newName.trim(),
-       isAuthority: isAuthorityNew,
-       position: isAuthorityNew ? positionNew.trim() : null,
-     });
-     // Reset form fields
-     setNewName('');
-     setIsAuthorityNew(false);
-     setPositionNew('');
-   }
- };
+  const handleDelete = () => {
+    if(window.confirm("¿Eliminar de la lista?")) {
+        onDeleteUnassigned(personToEdit.id);
+        setPersonToEdit(null);
+    }
+  };
 
+  const filteredList = unassigned.filter(p => 
+    p.name.toLowerCase().includes(searchTerm.toLowerCase())
+  );
 
- // This function is triggered by a double-click on a list item
- const handleEditDoubleClick = (person) => {
-   setPersonToEdit(person);
-   setEditedName(person.attendee);
-   setIsAuthorityEdit(person.isAuthority || false);
-   setPositionEdit(person.position || '');
-   setShowConfirmDelete(false); // Reset delete confirmation on open
- };
+  return (
+    <div className={`unassigned-container ${isOver ? 'drag-over' : ''}`} ref={setNodeRef}>
+      
+      {/* Header & Search */}
+      <div className="panel-header">
+          <h3>Sin Asignar <span className="count-badge">{unassigned.length}</span></h3>
+          <div className="search-row">
+              <Search size={16} className="search-icon"/>
+              <input 
+                type="text" 
+                placeholder="Buscar..." 
+                value={searchTerm} 
+                onChange={(e) => setSearchTerm(e.target.value)} 
+              />
+              <button className={`add-toggle ${isAdding ? 'active' : ''}`} onClick={() => setIsAdding(!isAdding)} title="Agregar Persona">
+                  <UserPlus size={18}/>
+              </button>
+          </div>
+      </div>
 
+      {/* Quick Add Form */}
+      {isAdding && (
+          <form onSubmit={handleAddSubmit} className="quick-add-form fade-in">
+              <input 
+                autoFocus
+                placeholder="Nombre completo" 
+                value={newName} 
+                onChange={(e) => setNewName(e.target.value)} 
+                required 
+              />
+              <div className="options-row">
+                  <label className={`chk-pill ${isAuthorityNew ? 'active' : ''}`}>
+                      <input type="checkbox" checked={isAuthorityNew} onChange={e => setIsAuthorityNew(e.target.checked)}/>
+                      <Star size={12}/> VIP
+                  </label>
+                  {isAuthorityNew && (
+                      <input 
+                        className="pos-input"
+                        placeholder="Cargo"
+                        value={positionNew} 
+                        onChange={(e) => setPositionNew(e.target.value)} 
+                      />
+                  )}
+              </div>
+              <button type="submit" className="btn-submit-small">Agregar</button>
+          </form>
+      )}
 
- const closeEditModal = () => {
-   setPersonToEdit(null);
- };
+      {/* List */}
+      <div className="unassigned-list-wrapper">
+          <SortableContext items={filteredList.map(u => u.id)} strategy={verticalListSortingStrategy}>
+            {filteredList.map((item) => (
+              <div key={item.id} className="list-item-wrapper" onClick={() => openEditModal(item)}>
+                  <SortableItem id={item.id}>
+                      <div className="card-content">
+                          <div className="avatar-circle">
+                              {item.isAuthority ? <Star size={12} fill="white"/> : <User size={12}/>}
+                          </div>
+                          <div className="info">
+                              <span className="name">{item.name}</span>
+                              {item.isAuthority && <span className="role">{item.position}</span>}
+                          </div>
+                          <MoreVertical size={14} className="more-icon"/>
+                      </div>
+                  </SortableItem>
+              </div>
+            ))}
+            {filteredList.length === 0 && <p className="empty-msg">Lista vacía</p>}
+          </SortableContext>
+      </div>
 
-
- const handleUpdateSubmit = (e) => {
-   e.preventDefault();
-   onUpdateUnassigned(personToEdit.fbKey, {
-     attendee: editedName.trim(),
-     isAuthority: isAuthorityEdit,
-     position: isAuthorityEdit ? positionEdit.trim() : null,
-   });
-   closeEditModal();
- };
-
-
- const handleDelete = () => {
-   onDeleteUnassigned(personToEdit.fbKey);
-   closeEditModal();
- };
-
-
- // Filter the list based on the search term
- const filteredUnassigned = unassigned.filter(person =>
-   person.attendee.toLowerCase().includes(searchTerm.toLowerCase())
- );
-
-
- return (
-   <div className="unassigned-container">
-     <h3>Unassigned ({unassigned.length})</h3>
-    
-     {/* Search Bar */}
-     <div className="search-bar-container">
-       <input
-         type="search"
-         value={searchTerm}
-         onChange={(e) => setSearchTerm(e.target.value)}
-         placeholder="Search attendees..."
-         className="search-input"
-       />
-     </div>
-    
-     <div ref={setNodeRef} className={`unassigned-list ${isOver ? 'is-over' : ''}`}>
-       <SortableContext items={filteredUnassigned.map(u => u.id)} strategy={verticalListSortingStrategy}>
-         {filteredUnassigned.map(person => (
-           <SortableItem key={person.id} item={person} onDoubleClick={handleEditDoubleClick} />
-         ))}
-       </SortableContext>
-     </div>
-    
-     <form onSubmit={handleAddSubmit} className="add-unassigned-form">
-       <input
-         type="text"
-         value={newName}
-         onChange={(e) => setNewName(e.target.value)}
-         placeholder="Add new attendee..."
-         required
-       />
-       <div className="authority-checkbox-unassigned">
-         <input
-           type="checkbox"
-           id="authority-check-unassigned"
-           checked={isAuthorityNew}
-           onChange={(e) => setIsAuthorityNew(e.target.checked)}
-         />
-         <label htmlFor="authority-check-unassigned">Authority</label>
-       </div>
-       {isAuthorityNew && (
-         <input
-           type="text"
-           value={positionNew}
-           onChange={(e) => setPositionNew(e.target.value)}
-           placeholder="Position..."
-           required
-         />
-       )}
-       <button type="submit">Add</button>
-     </form>
-
-
-     {/* Edit Modal for Unassigned Attendees */}
-     {personToEdit && (
-       <div className="modal-overlay">
-         <div className="modal-content">
-           <h2>Edit Attendee</h2>
-           <form onSubmit={handleUpdateSubmit}>
-             <input type="text" className="attendee-input" value={editedName} onChange={(e) => setEditedName(e.target.value)} required />
-             <div className="authority-checkbox">
-               <input type="checkbox" id="authority-check-edit" checked={isAuthorityEdit} onChange={(e) => setIsAuthorityEdit(e.target.checked)} />
-               <label htmlFor="authority-check-edit">Authority</label>
-             </div>
-             {isAuthorityEdit && (
-               <input type="text" className="attendee-input" placeholder="Enter position" value={positionEdit} onChange={(e) => setPositionEdit(e.target.value)} required />
-             )}
-            
-             <div className="modal-buttons">
-               {showConfirmDelete ? (
-                 <div className="confirm-delete">
-                   <p>Are you sure?</p>
-                   <button type="button" className="btn-remove" onClick={handleDelete}>Yes, Delete</button>
-                   <button type="button" className="btn-cancel" onClick={() => setShowConfirmDelete(false)}>Cancel</button>
-                 </div>
-               ) : (
-                 <>
-                   <button type="submit" className="btn-assign">Update</button>
-                   <button type="button" className="btn-remove" onClick={() => setShowConfirmDelete(true)}>Delete</button>
-                   <button type="button" className="btn-cancel" onClick={closeEditModal}>Close</button>
-                 </>
-               )}
-             </div>
-           </form>
-         </div>
-       </div>
-     )}
-   </div>
- );
+      {/* Edit Modal */}
+      {personToEdit && (
+        <div className="modal-overlay">
+          <div className="modal-content mini-modal">
+            <div className="modal-header-simple">
+                <h4>Editar Persona</h4>
+                <button onClick={() => setPersonToEdit(null)}><X size={18}/></button>
+            </div>
+            <form onSubmit={handleUpdate} className="mini-form">
+                <div className="form-group">
+                    <label>Nombre</label>
+                    <input value={editedName} onChange={e => setEditedName(e.target.value)} required />
+                </div>
+                <div className="form-group">
+                    <label className="checkbox-row">
+                        <input type="checkbox" checked={isAuthorityEdit} onChange={e => setIsAuthorityEdit(e.target.checked)}/>
+                        Es Autoridad / VIP
+                    </label>
+                </div>
+                {isAuthorityEdit && (
+                    <div className="form-group">
+                        <label>Cargo</label>
+                        <input value={positionEdit} onChange={e => setPositionEdit(e.target.value)} />
+                    </div>
+                )}
+                <div className="modal-actions">
+                    <button type="button" className="btn-icon-danger" onClick={handleDelete}><Trash2 size={18}/></button>
+                    <button type="submit" className="btn-primary">Guardar</button>
+                </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }
 
-
 export default UnassignedReservations;
-
-
-
-
-
-

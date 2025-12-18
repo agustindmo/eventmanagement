@@ -3,267 +3,400 @@ import { db } from './firebase';
 import { ref, onValue, update, set, remove } from 'firebase/database';
 import { generateReservationPDF } from './pdfGenerator';
 import ClientMap from './ClientMap';
+import { 
+  ArrowLeft, LayoutList, Map as MapIcon, Award, Handshake, CalendarDays, 
+  FileText, X, Search, FileCheck, Plus, Trash2, DollarSign, CreditCard, Calendar, CheckCircle
+} from 'lucide-react';
 import './Sales.css';
 
+// --- MODALS ---
 
-// --- Sub-component for the simple "Negotiation" Modal ---
-function NegotiationModal({ booth, onClose, onSave }) {
- const [clientName, setClientName] = useState(booth.clientInfo?.clientName || '');
- const [vendorId, setVendorId] = useState(booth.clientInfo?.vendorId || '');
+function NegotiationModal({ item, type, onClose, onSave }) {
+    const [clientName, setClientName] = useState(item.clientInfo?.clientName || '');
+    const [vendorId, setVendorId] = useState(item.clientInfo?.vendorId || '');
+    const [notes, setNotes] = useState(item.clientInfo?.notes || '');
 
+    const handleSubmit = (e) => { 
+        e.preventDefault(); 
+        onSave(item, { clientName, vendorId, notes }, 'Negotiating'); 
+        onClose(); 
+    };
 
- const handleSubmit = (e) => {
-   e.preventDefault();
-   onSave(booth.numero, { clientName, vendorId });
-   onClose();
- };
-  return (
-   <div className="modal-overlay">
-     <div className="modal-content sales-modal">
-       <button className="close-modal-btn" onClick={onClose}>×</button>
-       <h2>Negotiation for Booth #{booth.numero}</h2>
-       <form onSubmit={handleSubmit} className="reservation-form">
-         <input value={clientName} onChange={(e) => setClientName(e.target.value)} placeholder="Client's Name" required />
-         <input value={vendorId} onChange={(e) => setVendorId(e.target.value)} placeholder="Vendor ID" />
-         <div className="modal-buttons">
-           <button type="submit" className="btn-assign">Save Negotiation</button>
-         </div>
-       </form>
-     </div>
-   </div>
- );
+    return (
+      <div className="modal-overlay">
+        <div className="modal-content sales-modal">
+          <div className="modal-header">
+             <h2><Handshake size={24}/> Negociación</h2>
+             <button className="close-modal-btn" onClick={onClose}><X size={24}/></button>
+          </div>
+          <div className="modal-body">
+             <div className="item-summary">
+                <span className="badge-id">#{item.numero || item.id}</span>
+                <span className="item-title">{type === 'booth' ? `Stand` : item.name}</span>
+             </div>
+             <form onSubmit={handleSubmit} className="sales-form">
+                <div className="form-group">
+                    <label>Prospecto / Cliente</label>
+                    <input value={clientName} onChange={(e) => setClientName(e.target.value)} placeholder="Ej. Empresa ABC" required />
+                </div>
+                <div className="form-group">
+                    <label>Vendedor (ID)</label>
+                    <input value={vendorId} onChange={(e) => setVendorId(e.target.value)} placeholder="Ej. VEN-01" />
+                </div>
+                <div className="form-group">
+                    <label>Notas Iniciales</label>
+                    <textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Interés alto, decisión en 2 días..." />
+                </div>
+                <div className="modal-footer">
+                    <button type="submit" className="btn-primary full-width">Iniciar Negociación</button>
+                </div>
+             </form>
+          </div>
+        </div>
+      </div>
+    );
 }
 
+function ReservationModal({ item, type, onClose, onSave }) {
+    const [formData, setFormData] = useState({
+      clientName: item.clientInfo?.clientName || '', 
+      clientId: item.clientInfo?.clientId || '',
+      clientPhone: item.clientInfo?.clientPhone || '', 
+      clientEmail: item.clientInfo?.clientEmail || '',
+      vendorId: item.clientInfo?.vendorId || '', 
+      price: item.clientInfo?.price || item.price || '',
+    });
 
-// --- Sub-component for the full "Reservation" Modal ---
-function ReservationModal({ booth, onClose, onSave }) {
- const [formData, setFormData] = useState({
-   clientName: booth.clientInfo?.clientName || '',
-   clientId: booth.clientInfo?.clientId || '',
-   clientPhone: booth.clientInfo?.clientPhone || '',
-   clientEmail: booth.clientInfo?.clientEmail || '',
-   vendorId: booth.clientInfo?.vendorId || '',
-   price: booth.clientInfo?.price || '',
-   paymentType: booth.clientInfo?.paymentType || 'full',
-   paymentDates: booth.clientInfo?.paymentDates || ['']
- });
+    // Payment Logic
+    const [paymentType, setPaymentType] = useState(item.clientInfo?.paymentType || 'full'); // 'full' | 'installments'
+    const [installments, setInstallments] = useState(item.clientInfo?.installments || [{ date: '', amount: '' }]);
 
+    // Handlers
+    const handleInputChange = (e) => setFormData({ ...formData, [e.target.name]: e.target.value });
+    
+    const handleInstChange = (index, field, value) => {
+        const newInst = [...installments];
+        newInst[index][field] = value;
+        setInstallments(newInst);
+    };
+    const addInst = () => setInstallments([...installments, { date: '', amount: '' }]);
+    const removeInst = (index) => { const n = [...installments]; n.splice(index, 1); setInstallments(n); };
 
- const handleInputChange = (e) => {
-   const { name, value } = e.target;
-   setFormData(prev => ({ ...prev, [name]: value }));
- };
+    // Validation / Calculation
+    const totalPrice = parseFloat(formData.price) || 0;
+    const coveredAmount = installments.reduce((sum, i) => sum + (parseFloat(i.amount) || 0), 0);
+    const remaining = totalPrice - coveredAmount;
 
+    const handleSubmit = (e) => { 
+        e.preventDefault(); 
+        const payload = {
+            ...formData,
+            paymentType,
+            installments: paymentType === 'installments' ? installments : []
+        };
+        onSave(item, payload, 'Reserved'); 
+        onClose(); 
+    };
 
- const handleDateChange = (index, value) => {
-   const newDates = [...formData.paymentDates];
-   newDates[index] = value;
-   setFormData(prev => ({ ...prev, paymentDates: newDates }));
- };
+    return (
+      <div className="modal-overlay">
+        <div className="modal-content sales-modal wide-modal">
+          <div className="modal-header">
+             <h2><CalendarDays size={24}/> Reserva Formal</h2>
+             <button className="close-modal-btn" onClick={onClose}><X size={24}/></button>
+          </div>
+          
+          <form onSubmit={handleSubmit} className="sales-grid-form">
+             {/* LEFT COLUMN: Client Info */}
+             <div className="form-column">
+                 <h3>Datos del Cliente</h3>
+                 <div className="form-group">
+                     <label>Razón Social / Nombre</label>
+                     <input name="clientName" value={formData.clientName} onChange={handleInputChange} required />
+                 </div>
+                 <div className="form-row">
+                     <div className="form-group">
+                         <label>RUC / ID</label>
+                         <input name="clientId" value={formData.clientId} onChange={handleInputChange} required />
+                     </div>
+                     <div className="form-group">
+                         <label>Teléfono</label>
+                         <input name="clientPhone" value={formData.clientPhone} onChange={handleInputChange} />
+                     </div>
+                 </div>
+                 <div className="form-group">
+                     <label>Email Contacto</label>
+                     <input name="clientEmail" type="email" value={formData.clientEmail} onChange={handleInputChange} required />
+                 </div>
+                 <div className="form-group">
+                     <label>Vendedor Asignado</label>
+                     <input name="vendorId" value={formData.vendorId} onChange={handleInputChange} />
+                 </div>
+             </div>
 
+             {/* RIGHT COLUMN: Deal & Payment */}
+             <div className="form-column highlight-column">
+                 <h3>Acuerdo de Pago</h3>
+                 <div className="form-group">
+                     <label>Precio Final Acordado ($)</label>
+                     <div className="input-icon-wrapper">
+                        <DollarSign size={16}/>
+                        <input name="price" type="number" value={formData.price} onChange={handleInputChange} className="price-input" required />
+                     </div>
+                 </div>
 
- const addPaymentDate = () => {
-   setFormData(prev => ({ ...prev, paymentDates: [...prev.paymentDates, ''] }));
- };
+                 <div className="payment-toggle">
+                     <button type="button" className={`p-btn ${paymentType === 'full' ? 'active' : ''}`} onClick={() => setPaymentType('full')}>
+                        Contado
+                     </button>
+                     <button type="button" className={`p-btn ${paymentType === 'installments' ? 'active' : ''}`} onClick={() => setPaymentType('installments')}>
+                        Crédito (Cuotas)
+                     </button>
+                 </div>
 
+                 {paymentType === 'installments' && (
+                     <div className="installments-manager">
+                         <div className="inst-header">
+                             <span>Fecha</span>
+                             <span>Monto</span>
+                             <span></span>
+                         </div>
+                         <div className="inst-list">
+                             {installments.map((inst, i) => (
+                                 <div key={i} className="inst-row">
+                                     <input type="date" value={inst.date} onChange={(e) => handleInstChange(i, 'date', e.target.value)} required />
+                                     <input type="number" value={inst.amount} onChange={(e) => handleInstChange(i, 'amount', e.target.value)} placeholder="$" required />
+                                     <button type="button" className="btn-icon-danger" onClick={() => removeInst(i)}><Trash2 size={14}/></button>
+                                 </div>
+                             ))}
+                         </div>
+                         <button type="button" className="btn-link-sm" onClick={addInst}><Plus size={14}/> Agregar Cuota</button>
+                         
+                         <div className={`balance-check ${remaining !== 0 ? 'warning' : 'ok'}`}>
+                             <span>Total: ${totalPrice}</span>
+                             <span>Cubierto: ${coveredAmount}</span>
+                             <strong>Diferencia: ${remaining}</strong>
+                         </div>
+                     </div>
+                 )}
+                 {paymentType === 'full' && (
+                     <div className="payment-summary-box">
+                         <p><CheckCircle size={16}/> Pago único por el monto total.</p>
+                     </div>
+                 )}
+             </div>
 
- const handleSubmit = (e) => {
-   e.preventDefault();
-   onSave(booth.numero, formData);
-   onClose();
- };
-
-
- return (
-   <div className="modal-overlay">
-     <div className="modal-content sales-modal">
-       <button className="close-modal-btn" onClick={onClose}>×</button>
-       <h2>Reserve Booth #{booth.numero}</h2>
-       <form onSubmit={handleSubmit} className="reservation-form">
-         <input name="clientName" value={formData.clientName} onChange={handleInputChange} placeholder="Client's Name" required />
-         <input name="clientId" value={formData.clientId} onChange={handleInputChange} placeholder="Client's ID" required />
-         <input name="clientPhone" value={formData.clientPhone} onChange={handleInputChange} placeholder="Client Phone Number" required />
-         <input name="clientEmail" type="email" value={formData.clientEmail} onChange={handleInputChange} placeholder="Client Email" required />
-         <input name="vendorId" value={formData.vendorId} onChange={handleInputChange} placeholder="Vendor ID" />
-         <input name="price" type="number" value={formData.price} onChange={handleInputChange} placeholder="Price" required />
-         <select name="paymentType" value={formData.paymentType} onChange={handleInputChange}>
-           <option value="full">Full Payment</option>
-           <option value="installments">Installments</option>
-         </select>
-         <div className="payment-dates">
-           <label>Payment Date(s):</label>
-           {formData.paymentDates.map((date, index) => (
-             <input key={index} type="date" value={date} onChange={(e) => handleDateChange(index, e.target.value)} required />
-           ))}
-           {formData.paymentType === 'installments' && (
-             <button type="button" onClick={addPaymentDate} className="add-date-btn">+ Add Date</button>
-           )}
-         </div>
-         <div className="modal-buttons">
-           <button type="submit" className="btn-assign">Save Reservation</button>
-         </div>
-       </form>
-     </div>
-   </div>
- );
+             <div className="modal-footer full-span">
+                <button type="submit" className="btn-primary full-width">Confirmar Reserva</button>
+             </div>
+          </form>
+        </div>
+      </div>
+    );
 }
 
+function ContractModal({ item, type, onClose, onSave }) {
+    const [formData, setFormData] = useState({
+        contractLink: item.clientInfo?.contractLink || '',
+        price: item.clientInfo?.price || item.price || '',
+        notes: item.clientInfo?.notes || ''
+    });
+
+    const handleSubmit = (e) => { 
+        e.preventDefault();
+        onSave(item, { ...item.clientInfo, ...formData }, 'Contracted'); 
+        onClose(); 
+    };
+
+    return (
+        <div className="modal-overlay">
+            <div className="modal-content sales-modal">
+                <div className="modal-header">
+                    <h2><FileCheck size={24}/> Finalizar Contrato</h2>
+                    <button className="close-modal-btn" onClick={onClose}><X size={24}/></button>
+                </div>
+                <div className="item-summary">
+                     <span className="item-title">{type === 'booth' ? `Stand #${item.numero}` : item.name}</span>
+                     <span className="client-tag">{item.clientInfo?.clientName}</span>
+                </div>
+                
+                <form onSubmit={handleSubmit} className="sales-form">
+                    <div className="form-group">
+                        <label>Monto Final Contrato ($)</label>
+                        <input type="number" value={formData.price} onChange={e => setFormData({...formData, price: e.target.value})} required />
+                    </div>
+                    <div className="form-group">
+                        <label>Link al Documento (PDF/Drive)</label>
+                        <input value={formData.contractLink} onChange={e => setFormData({...formData, contractLink: e.target.value})} placeholder="https://..." />
+                    </div>
+                    <div className="form-group">
+                        <label>Observaciones Finales</label>
+                        <textarea value={formData.notes} onChange={e => setFormData({...formData, notes: e.target.value})} />
+                    </div>
+                    
+                    <div className="modal-footer">
+                        <button type="submit" className="btn-primary btn-success full-width">
+                            Cerrar Contrato
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    );
+}
+
+// --- MAIN SALES COMPONENT ---
 
 function Sales({ onNavigate }) {
- const [activeView, setActiveView] = useState('map');
- const [booths, setBooths] = useState([]);
- const [clientTags, setClientTags] = useState([]);
- const [isLoading, setIsLoading] = useState(true);
- const [modalState, setModalState] = useState({ type: null, booth: null });
+  const [activeView, setActiveView] = useState('list');
+  const [booths, setBooths] = useState([]);
+  const [sponsorships, setSponsorships] = useState([]);
+  const [clientTags, setClientTags] = useState([]);
+  const [tagInfo, setTagInfo] = useState(null);
+  const [dragLocked, setDragLocked] = useState(false);
+  const [modalState, setModalState] = useState({ type: null, item: null, itemType: null });
+  const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState('All');
 
+  useEffect(() => {
+    const salesRef = ref(db, 'sales');
+    const unsubscribe = onValue(salesRef, (snapshot) => {
+      const data = snapshot.val() || {};
+      const boothsData = data.booths ? Object.values(data.booths) : [];
+      boothsData.sort((a, b) => (parseInt(a.numero) || 0) - (parseInt(b.numero) || 0));
+      setBooths(boothsData);
+      
+      const spData = data.sponsorships ? Object.entries(data.sponsorships).map(([key, val]) => ({ index: key, ...val })) : [];
+      setSponsorships(spData);
+      const tagsData = data.clientTags ? Object.entries(data.clientTags).map(([id, val]) => ({ id, ...val })) : [];
+      setClientTags(tagsData);
+    });
+    return () => unsubscribe();
+  }, []);
 
- useEffect(() => {
-   const salesRef = ref(db, 'sales');
-   const unsubscribe = onValue(salesRef, (snapshot) => {
-     const data = snapshot.val() || {};
-     const boothsData = data.booths ? Object.values(data.booths) : [];
-     boothsData.sort((a, b) => Number(a.numero) - Number(b.numero));
-     setBooths(boothsData);
+  const handleUpdateStatus = (item, clientInfo, status, itemType) => {
+      let path = '';
+      let tagPath = '';
+      let tagData = null;
 
+      if (itemType === 'booth') {
+          const index = booths.findIndex(b => b.numero === item.numero);
+          if(index === -1) return;
+          path = `sales/booths/${index}`;
+          tagPath = `sales/clientTags/${item.numero}`;
+          tagData = { id: String(item.numero), boothNumber: String(item.numero), clientName: clientInfo?.clientName, statusClass: `status-${status.toLowerCase()}`, x: 50, y: 50 };
+      } else {
+          path = `sales/sponsorships/${item.index}`;
+      }
 
-     const tagsData = data.clientTags ? Object.entries(data.clientTags).map(([id, val]) => ({ id, ...val })) : [];
-     setClientTags(tagsData);
-    
-     setIsLoading(false);
-   });
-   return () => unsubscribe();
- }, []);
+      update(ref(db, path), { status, clientInfo })
+          .then(() => {
+              if (tagPath) {
+                  if (status !== 'Available') update(ref(db, tagPath), tagData);
+                  else remove(ref(db, tagPath));
+              }
+          });
+  };
 
+  const handleWrapperSave = (item, data, status) => { handleUpdateStatus(item, data, status, modalState.itemType); };
+  const handleCancel = (item, itemType) => { if (window.confirm("¿Liberar?")) handleUpdateStatus(item, null, 'Available', itemType); };
 
- const handleStartNegotiation = (boothNumber, negotiationInfo) => {
-   const boothRef = ref(db, `sales/booths/${boothNumber}`);
-   const tagRef = ref(db, `sales/clientTags/${boothNumber}`);
-   const newTag = {
-     id: String(boothNumber),
-     boothNumber: String(boothNumber),
-     clientName: negotiationInfo.clientName,
-     statusClass: 'status-negotiating',
-     x: 50,
-     y: 50
-   };
-  
-   update(boothRef, { status: 'Negotiating', clientInfo: negotiationInfo });
-   set(tagRef, newTag);
- };
+  const renderActions = (item, type) => {
+      const status = item.status || 'Available';
+      return (
+          <div className="actions-row">
+              {status === 'Available' && (
+                  <>
+                    <button className="btn-icon" title="Negociar" onClick={() => setModalState({ type: 'negotiate', item, itemType: type })}><Handshake size={18}/></button>
+                    <button className="btn-icon" title="Reservar" onClick={() => setModalState({ type: 'reserve', item, itemType: type })}><CalendarDays size={18}/></button>
+                  </>
+              )}
+              {status === 'Negotiating' && (
+                  <button className="btn-icon" title="Reservar" onClick={() => setModalState({ type: 'reserve', item, itemType: type })}><CalendarDays size={18}/></button>
+              )}
+              {(status === 'Reserved' || status === 'Contracted') && (
+                  <>
+                     <button className="btn-icon" title="PDF Reserva" onClick={() => generateReservationPDF(item, 'Reserva')}><FileText size={18}/></button>
+                     <button className="btn-icon success-hover" title="Contrato" onClick={() => setModalState({ type: 'contract', item, itemType: type })}><FileCheck size={18}/></button>
+                  </>
+              )}
+              {status !== 'Available' && <button className="btn-icon danger-hover" title="Cancelar" onClick={() => handleCancel(item, type)}><X size={18}/></button>}
+          </div>
+      );
+  };
 
+  const filterList = (list) => list.filter(item => (statusFilter === 'All' || (item.status || 'Available') === statusFilter) && JSON.stringify(item).toLowerCase().includes(searchTerm.toLowerCase()));
 
- const handleSaveReservation = (boothNumber, clientInfo) => {
-   const boothRef = ref(db, `sales/booths/${boothNumber}`);
-   const tagRef = ref(db, `sales/clientTags/${boothNumber}`);
-  
-   const existingTag = clientTags.find(t => t.id === String(boothNumber));
-  
-   const newTag = {
-     id: String(boothNumber),
-     boothNumber: String(boothNumber),
-     clientName: clientInfo.clientName,
-     statusClass: 'status-reserved',
-     x: existingTag?.x || 100,
-     y: existingTag?.y || 100,
-   };
-
-
-   update(boothRef, { status: 'Reserved', clientInfo });
-   set(tagRef, newTag);
- };
-
-
- const handleCancel = (boothNumber) => {
-   if (window.confirm("Are you sure you want to cancel this negotiation/reservation?")) {
-     const boothRef = ref(db, `sales/booths/${boothNumber}`);
-     const tagRef = ref(db, `sales/clientTags/${boothNumber}`);
-     update(boothRef, { status: 'Available', clientInfo: null });
-     remove(tagRef);
-   }
- };
-  const handleTagMove = (tagId, newPosition) => {
-   const tagRef = ref(db, `sales/clientTags/${tagId}`);
-   update(tagRef, newPosition);
- };
-
-
- const renderBoothsList = () => {
-   if (isLoading) return <p>Loading booths...</p>;
-   return (
-     <div className="booths-grid">
-       {booths.map(booth => (
-         <div key={booth.numero} className={`booth-card status-${(booth.status || 'Available').toLowerCase()}`}>
-           <div className="booth-header">
-             <h3>Booth #{booth.numero}</h3>
-             <span className="booth-size">{booth.tamano}</span>
-           </div>
-           <div className="booth-status">Status: <strong>{booth.status || 'Available'}</strong></div>
-           {booth.clientInfo && (
-             <div className="client-info">
-               <strong>Client:</strong> {booth.clientInfo.clientName}
+  return (
+    <div className="sales-container">
+      <div className="sales-header">
+        <div className="header-left"><button className="back-button" onClick={() => onNavigate('dashboard')}><ArrowLeft size={20}/></button><h1>Gestión de Ventas</h1></div>
+        <div className="sales-toggle">
+          <button className={`toggle-btn ${activeView === 'list' ? 'active' : ''}`} onClick={() => setActiveView('list')}><LayoutList size={16}/> Stands</button>
+          <button className={`toggle-btn ${activeView === 'sponsorships' ? 'active' : ''}`} onClick={() => setActiveView('sponsorships')}><Award size={16}/> Auspicios</button>
+          <button className={`toggle-btn ${activeView === 'map' ? 'active' : ''}`} onClick={() => setActiveView('map')}><MapIcon size={16}/> Mapa</button>
+        </div>
+      </div>
+      <div className="sales-toolbar">
+         <div className="search-box"><Search size={18} /><input placeholder="Buscar..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)} /></div>
+         <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className="status-filter">
+             <option value="All">Todos</option><option value="Available">Disponibles</option><option value="Negotiating">Negociando</option><option value="Reserved">Reservados</option><option value="Contracted">Contratados</option>
+         </select>
+      </div>
+      <div className="sales-content">
+        {activeView === 'list' && <div className="cards-rail">{filterList(booths).map(b => (
+             <div key={b.numero} className={`sale-card status-${(b.status||'available').toLowerCase()}`}>
+                 <div className="card-top"><div className="id-badge">#{b.numero}</div><span className={`status-badge badge-${(b.status||'available').toLowerCase()}`}>{b.status||'Disponible'}</span></div>
+                 <div className="card-main-info">
+                     {b.clientInfo ? <div className="client-block"><h3>{b.clientInfo.clientName}</h3><p className="vendor">Vend: {b.clientInfo.vendorId}</p></div> : <div className="specs-block"><p>{b.tamano}</p><p className="price">${b.price}</p></div>}
+                 </div>
+                 <div className="card-footer">{renderActions(b, 'booth')}</div>
              </div>
-           )}
-           <div className="booth-actions">
-             {(!booth.status || booth.status === 'Available') && (
-               <>
-                 <button className="negotiate-btn" onClick={() => setModalState({ type: 'negotiate', booth })}>Negotiate</button>
-                 <button className="reserve-btn" onClick={() => setModalState({ type: 'reserve', booth })}>Reserve</button>
-               </>
-             )}
-             {booth.status === 'Negotiating' && (
-               <>
-                 <button className="reserve-btn" onClick={() => setModalState({ type: 'reserve', booth })}>Reserve</button>
-                 <button className="cancel-btn" onClick={() => handleCancel(booth.numero)}>Close Negotiation</button>
-               </>
-             )}
-             {booth.status === 'Reserved' && (
-               <>
-                 <button className="pdf-btn" onClick={() => generateReservationPDF(booth)}>Generate PDF</button>
-                 <button className="cancel-btn" onClick={() => handleCancel(booth.numero)}>Cancel Reservation</button>
-               </>
-             )}
-              {(booth.status === 'Reserved' || booth.status === 'Negotiating') && (
-                <button className="edit-btn" onClick={() => setModalState({ type: 'reserve', booth })}>Edit</button>
-             )}
-           </div>
-         </div>
-       ))}
-     </div>
-   );
- };
-
-
- return (
-   <div className="sales-container">
-     <button className="back-button" onClick={() => onNavigate('dashboard')}>&larr; Back</button>
-     <div className="sales-header">
-       <h1>Sales Information</h1>
-       <div className="sales-toggle">
-         <button className={`toggle-btn ${activeView === 'map' ? 'active' : ''}`} onClick={() => setActiveView('map')}>Map</button>
-         <button className={`toggle-btn ${activeView === 'booths' ? 'active' : ''}`} onClick={() => setActiveView('booths')}>Booths</button>
-         <button className={`toggle-btn ${activeView === 'partners' ? 'active' : ''}`} onClick={() => setActiveView('partners')}>Partners</button>
-       </div>
-     </div>
-
-
-     <div className="sales-content">
-       {activeView === 'map' && <ClientMap clientTags={clientTags} onTagMove={handleTagMove} />}
-       {activeView === 'booths' && renderBoothsList()}
-       {activeView === 'partners' && <div className="placeholder-content"><h2>Partners View</h2><p>This area is under construction.</p></div>}
-     </div>
-
-
-     {modalState.type === 'negotiate' && <NegotiationModal booth={modalState.booth} onClose={() => setModalState({ type: null, booth: null })} onSave={handleStartNegotiation} />}
-     {modalState.type === 'reserve' && <ReservationModal booth={modalState.booth} onClose={() => setModalState({ type: null, booth: null })} onSave={handleSaveReservation} />}
-   </div>
- );
+        ))}</div>}
+        {activeView === 'sponsorships' && <div className="cards-rail">{filterList(sponsorships).map(sp => (
+             <div key={sp.index} className={`sale-card status-${(sp.status||'available').toLowerCase()}`}>
+                 <div className="card-top"><div className="id-badge sp-badge">{sp.id}</div><span className={`status-badge badge-${(sp.status||'available').toLowerCase()}`}>{sp.status||'Disponible'}</span></div>
+                 <div className="card-main-info">
+                     <h3 className="item-name">{sp.name}</h3>
+                     {sp.clientInfo ? <div className="client-block"><p>{sp.clientInfo.clientName}</p></div> : <div className="specs-block"><p>{sp.location}</p><p className="price">${sp.price}</p></div>}
+                 </div>
+                 <div className="card-footer">{renderActions(sp, 'sponsor')}</div>
+             </div>
+        ))}</div>}
+        {activeView === 'map' && (
+          <div className="map-panel">
+            <div className="map-toolbar">
+              <button className="pill-btn primary" onClick={() => setDragLocked(!dragLocked)}>
+                {dragLocked ? 'Desbloquear drag' : 'Bloquear drag'}
+              </button>
+              <span className="map-hint">Click un número para ver al cliente.</span>
+            </div>
+            <ClientMap
+              clientTags={clientTags}
+              disableDrag={dragLocked}
+              onTagMove={(id, pos) => update(ref(db, `sales/clientTags/${id}`), pos)}
+              onTagClick={(tag) => setTagInfo(tag)}
+            />
+            {tagInfo && (
+              <div className="tag-info-card">
+                <div className="tag-info-header">
+                  <span>#{tagInfo.boothNumber}</span>
+                  <button className="icon-btn danger" onClick={() => setTagInfo(null)}>✕</button>
+                </div>
+                <div className="tag-info-body">
+                  <div><strong>Cliente:</strong> {tagInfo.clientName || '—'}</div>
+                  <div><strong>Estado:</strong> {tagInfo.statusClass?.replace('status-','')}</div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+      {modalState.type === 'negotiate' && <NegotiationModal item={modalState.item} type={modalState.itemType} onClose={()=>setModalState({type:null})} onSave={handleWrapperSave}/>}
+      {modalState.type === 'reserve' && <ReservationModal item={modalState.item} type={modalState.itemType} onClose={()=>setModalState({type:null})} onSave={handleWrapperSave}/>}
+      {modalState.type === 'contract' && <ContractModal item={modalState.item} type={modalState.itemType} onClose={()=>setModalState({type:null})} onSave={handleWrapperSave}/>}
+    </div>
+  );
 }
 
-
 export default Sales;
-
-
-
-
-
-

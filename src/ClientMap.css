@@ -26,8 +26,8 @@
  position: absolute;
  background-color: white;
  color: #343a40;
- padding: 12px 10px; /* Adjusted padding for vertical layout */
- border-radius: 12px; /* Less of a pill shape */
+ padding: 10px;
+ border-radius: 14px;
  font-weight: bold;
  font-size: 0.9rem;
  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
@@ -35,10 +35,9 @@
  user-select: none;
  border-left-width: 5px;
  border-left-style: solid;
- display: flex;
- flex-direction: column; /* This makes the tag vertical */
+ display: inline-flex;
  align-items: center;
- gap: 6px; /* Space between the number and name */
+ gap: 8px;
  white-space: nowrap;
 }
 
@@ -51,12 +50,12 @@
 .tag-booth {
  color: white;
  border-radius: 50%;
- width: 24px;
- height: 24px;
+ width: 28px;
+ height: 28px;
  display: inline-flex;
  align-items: center;
  justify-content: center;
- font-size: 0.8rem;
+ font-size: 0.9rem;
  flex-shrink: 0;
 }
 
@@ -73,6 +72,10 @@
 
 .client-tag.status-reserved { border-left-color: #007bff; }
 .client-tag.status-reserved .tag-booth { background-color: #007bff; }
+
+.client-tag.locked {
+  cursor: default;
+}
 
 
 

@@ -1,46 +1,61 @@
-.authority-list {
-  list-style: none;
-  padding: 0;
-}
-
-.authority-item {
-  display: flex;
-  align-items: center;
-  padding: 15px;
-  margin-bottom: 8px;
-  background-color: #f8f9fa;
-  border: 1px solid #dee2e6;
-  border-radius: 8px;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.05);
-}
-
-.drag-handle {
-  font-weight: bold;
-  color: #adb5bd;
-  padding-right: 15px;
-  cursor: grab;
-}
-
-.authority-info {
-  flex-grow: 1;
+.list-view-container {
+  background: white;
+  height: 100%;
   display: flex;
   flex-direction: column;
+  padding: 20px;
+  border-left: 1px solid #E2E8F0;
 }
 
-.authority-name {
-  font-weight: bold;
-  color: #212529;
+.list-header {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 25px;
+  padding-bottom: 15px;
+  border-bottom: 1px solid #F0F4F8;
 }
 
-.authority-position {
-  font-size: 14px;
-  color: #6c757d;
+.back-btn {
+  background: #EDF2F7;
+  border: none;
+  width: 36px; height: 36px;
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  color: #4A5568; cursor: pointer; transition: all 0.2s;
+}
+.back-btn:hover { background: #CBD5E0; color: #2D3748; }
+
+.list-header h1 { margin: 0; font-size: 1.25rem; color: #2D3748; }
+.subtitle { margin: 2px 0 0; color: #718096; font-size: 0.9rem; }
+
+.list-content { flex: 1; overflow-y: auto; }
+
+.auth-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+
+.auth-item {
+  display: flex;
+  align-items: center;
+  background: #fff;
+  border: 1px solid #E2E8F0;
+  border-radius: 10px;
+  padding: 10px 15px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+.auth-item:hover { border-color: #6C63FF; box-shadow: 0 4px 10px rgba(108, 99, 255, 0.1); }
+
+.drag-handle { color: #CBD5E0; cursor: grab; padding-right: 15px; display: flex; align-items: center; }
+.drag-handle:hover { color: #6C63FF; }
+
+.auth-info { flex: 1; display: flex; flex-direction: column; }
+.auth-name { font-weight: 600; color: #2D3748; font-size: 0.95rem; }
+.auth-role { font-size: 0.8rem; color: #718096; }
+
+.auth-seat-badge {
+  background: #2D3748; color: white;
+  padding: 4px 8px; border-radius: 6px;
+  font-weight: 700; font-size: 0.8rem;
 }
 
-.authority-seat {
-  background-color: #343a40;
-  color: white;
-  padding: 4px 8px;
-  border-radius: 5px;
-  font-size: 14px;
-}
+.empty-state { text-align: center; color: #A0AEC0; padding: 40px; font-style: italic; }

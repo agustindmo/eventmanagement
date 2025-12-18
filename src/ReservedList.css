@@ -1,106 +1,37 @@
-.attendee-list-container {
-  background-color: white;
-  padding: 30px;
-  border-radius: 12px;
-  box-shadow: 0 4px 15px rgba(0,0,0,0.1);
-  width: 90%;
-  max-width: 600px;
+/* Inherits container styles from AuthoritiesList.css if imported together, otherwise repeating basics: */
+.list-view-container {
+  background: white; height: 100%; display: flex; flex-direction: column; padding: 20px; border-left: 1px solid #E2E8F0;
+}
+.list-header { display: flex; align-items: center; gap: 15px; margin-bottom: 20px; border-bottom: 1px solid #F0F4F8; padding-bottom: 15px; }
+.back-btn { background: #EDF2F7; border: none; width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #4A5568; cursor: pointer; }
+.list-header h1 { margin: 0; font-size: 1.2rem; color: #2D3748; }
+.subtitle { margin: 0; color: #718096; font-size: 0.9rem; }
+
+/* Search */
+.search-bar {
+    display: flex; align-items: center; gap: 10px;
+    background: #F7FAFC; padding: 10px 15px;
+    border-radius: 8px; border: 1px solid #E2E8F0;
+    margin-bottom: 20px;
+}
+.search-bar svg { color: #A0AEC0; }
+.search-bar input { border: none; background: transparent; width: 100%; outline: none; font-size: 0.95rem; }
+
+/* Items */
+.reserved-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+
+.reserved-item {
+    display: flex; justify-content: space-between; align-items: center;
+    background: white; border: 1px solid #E2E8F0; padding: 12px 15px;
+    border-radius: 8px;
 }
 
-.attendee-list-container h1 {
-  text-align: center;
-  margin-top: 0;
-  color: #333;
-}
+.res-info { display: flex; flex-direction: column; }
+.res-name { font-weight: 600; color: #2D3748; }
+.res-seat-label { font-size: 0.8rem; color: #718096; margin-top: 2px; }
 
-.attendee-list {
-  list-style: none;
-  padding: 0;
-  margin-top: 20px;
+.task-toggle {
+    background: none; border: none; color: #CBD5E0; cursor: pointer; transition: color 0.2s;
 }
-
-.attendee-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 15px;
-  border-bottom: 1px solid #eee;
-}
-
-.attendee-item:last-child {
-  border-bottom: none;
-}
-
-.attendee-name {
-  font-weight: bold;
-  color: #333;
-  word-break: break-all;
-  padding-right: 10px;
-}
-
-.attendee-details {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-shrink: 0;
-}
-
-.attendee-seat {
-  background-color: #6c757d;
-  color: white;
-  padding: 4px 8px;
-  border-radius: 5px;
-  font-size: 14px;
-  min-width: 40px;
-  text-align: center;
-}
-
-.no-attendees {
-  text-align: center;
-  color: #6c757d;
-  font-size: 18px;
-  margin-top: 30px;
-}
-
-.view-chart-btn {
-  padding: 10px 15px;
-  border: none;
-  background-color: #6c757d;
-  color: white;
-  border-radius: 8px;
-  font-size: 16px;
-  font-weight: bold;
-  cursor: pointer;
-  transition: background-color 0.2s;
-}
-
-.view-chart-btn:hover {
-  background-color: #5a6268;
-}
-
-.header-controls {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  width: 100%;
-  margin-bottom: 20px;
-}
-
-.status-tag {
-  font-size: 12px;
-  font-weight: bold;
-  padding: 4px 8px;
-  border-radius: 12px;
-  color: white;
-  text-transform: uppercase;
-  min-width: 65px;
-  text-align: center;
-}
-
-.status-tag.taken {
-  background-color: #dc3545; /* Red */
-}
-
-.status-tag.reserved {
-  background-color: #007bff; /* Blue */
-}
+.task-toggle:hover { color: #6C63FF; }
+.task-toggle.pending { color: #48BB78; cursor: default; }
