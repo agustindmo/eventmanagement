@@ -26,7 +26,7 @@ function NegotiationModal({ item, type, onClose, onSave }) {
       <div className="modal-overlay">
         <div className="modal-content sales-modal">
           <div className="modal-header">
-             <h2><Handshake size={24}/> Negociación</h2>
+             <h2><Handshake size={24}/> Negociacion</h2>
              <button className="close-modal-btn" onClick={onClose}><X size={24}/></button>
           </div>
           <div className="modal-body">
@@ -45,10 +45,10 @@ function NegotiationModal({ item, type, onClose, onSave }) {
                 </div>
                 <div className="form-group">
                     <label>Notas Iniciales</label>
-                    <textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Interés alto, decisión en 2 días..." />
+                    <textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Interes alto, decision en 2 dias..." />
                 </div>
                 <div className="modal-footer">
-                    <button type="submit" className="btn-primary full-width">Iniciar Negociación</button>
+                    <button type="submit" className="btn-primary full-width">Iniciar Negociacion</button>
                 </div>
              </form>
           </div>
@@ -111,7 +111,7 @@ function ReservationModal({ item, type, onClose, onSave }) {
              <div className="form-column">
                  <h3>Datos del Cliente</h3>
                  <div className="form-group">
-                     <label>Razón Social / Nombre</label>
+                     <label>Razon Social / Nombre</label>
                      <input name="clientName" value={formData.clientName} onChange={handleInputChange} required />
                  </div>
                  <div className="form-row">
@@ -120,7 +120,7 @@ function ReservationModal({ item, type, onClose, onSave }) {
                          <input name="clientId" value={formData.clientId} onChange={handleInputChange} required />
                      </div>
                      <div className="form-group">
-                         <label>Teléfono</label>
+                         <label>Telefono</label>
                          <input name="clientPhone" value={formData.clientPhone} onChange={handleInputChange} />
                      </div>
                  </div>
@@ -150,7 +150,7 @@ function ReservationModal({ item, type, onClose, onSave }) {
                         Contado
                      </button>
                      <button type="button" className={`p-btn ${paymentType === 'installments' ? 'active' : ''}`} onClick={() => setPaymentType('installments')}>
-                        Crédito (Cuotas)
+                        Credito (Cuotas)
                      </button>
                  </div>
 
@@ -181,7 +181,7 @@ function ReservationModal({ item, type, onClose, onSave }) {
                  )}
                  {paymentType === 'full' && (
                      <div className="payment-summary-box">
-                         <p><CheckCircle size={16}/> Pago único por el monto total.</p>
+                         <p><CheckCircle size={16}/> Pago unico por el monto total.</p>
                      </div>
                  )}
              </div>
@@ -299,7 +299,7 @@ function Sales({ onNavigate }) {
   };
 
   const handleWrapperSave = (item, data, status) => { handleUpdateStatus(item, data, status, modalState.itemType); };
-  const handleCancel = (item, itemType) => { if (window.confirm("¿Liberar?")) handleUpdateStatus(item, null, 'Available', itemType); };
+  const handleCancel = (item, itemType) => { if (window.confirm("Liberar?")) handleUpdateStatus(item, null, 'Available', itemType); };
 
   const renderActions = (item, type) => {
       const status = item.status || 'Available';
@@ -330,7 +330,7 @@ function Sales({ onNavigate }) {
   return (
     <div className="sales-container">
       <div className="sales-header">
-        <div className="header-left"><button className="back-button" onClick={() => onNavigate('dashboard')}><ArrowLeft size={20}/></button><h1>Gestión de Ventas</h1></div>
+        <div className="header-left"><button className="back-button" onClick={() => onNavigate('dashboard')}><ArrowLeft size={20}/></button><h1>Gestion de Ventas</h1></div>
         <div className="sales-toggle">
           <button className={`toggle-btn ${activeView === 'list' ? 'active' : ''}`} onClick={() => setActiveView('list')}><LayoutList size={16}/> Stands</button>
           <button className={`toggle-btn ${activeView === 'sponsorships' ? 'active' : ''}`} onClick={() => setActiveView('sponsorships')}><Award size={16}/> Auspicios</button>
@@ -369,7 +369,7 @@ function Sales({ onNavigate }) {
               <button className="pill-btn primary" onClick={() => setDragLocked(!dragLocked)}>
                 {dragLocked ? 'Desbloquear drag' : 'Bloquear drag'}
               </button>
-              <span className="map-hint">Click un número para ver al cliente.</span>
+              <span className="map-hint">Click un numero para ver al cliente.</span>
             </div>
             <ClientMap
               clientTags={clientTags}
@@ -381,11 +381,11 @@ function Sales({ onNavigate }) {
               <div className="tag-info-card">
                 <div className="tag-info-header">
                   <span>#{tagInfo.boothNumber}</span>
-                  <button className="icon-btn danger" onClick={() => setTagInfo(null)}>✕</button>
+                  <button className="icon-btn danger" onClick={() => setTagInfo(null)}><X size={14}/></button>
                 </div>
                 <div className="tag-info-body">
-                  <div><strong>Cliente:</strong> {tagInfo.clientName || '—'}</div>
-                  <div><strong>Estado:</strong> {tagInfo.statusClass?.replace('status-','')}</div>
+                  <div><strong>Cliente:</strong> {tagInfo.clientName || 'N/A'}</div>
+                  <div><strong>Estado:</strong> {tagInfo.statusClass ? tagInfo.statusClass.replace('status-','') : ''}</div>
                 </div>
               </div>
             )}

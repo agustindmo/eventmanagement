@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { db, storage } from './firebase';
-import { ref, onValue, set, push, update, remove } from 'firebase/database';
+import { ref, onValue, push, update, remove } from 'firebase/database';
 import { ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { 
-  Calendar, Clock, MapPin, Users, Mic, Plus, Trash2, Edit2, X, Save, Image as ImageIcon 
+  Calendar, MapPin, Plus, Trash2, Edit2, X, Save, Image as ImageIcon 
 } from 'lucide-react';
 import './Conferences.css';
 
@@ -35,7 +35,7 @@ function EventModal({ day, dayIndex, existingEvent, onSave, onDelete, onClose })
 
   // Manage Participants
   const addParticipant = () => {
-    setParticipants([...participants, { id: createParticipantId(), name: '', role: 'Speaker', company: '', picUrl: '' }]);
+    setParticipants([...participants, { id: createParticipantId(), name: '', role: 'Speaker', company: '', cv: '', picUrl: '' }]);
   };
 
   const updateParticipant = (index, field, value) => {
@@ -54,7 +54,7 @@ function EventModal({ day, dayIndex, existingEvent, onSave, onDelete, onClose })
     if (!file) return;
     const currentId = participants[index]?.id || createParticipantId();
     setUploadingById((prev) => ({ ...prev, [currentId]: true }));
-    const safeName = file.name.replace(/[^\w.\-]+/g, '_');
+    const safeName = file.name.replace(/[^\w.-]+/g, '_');
     const filePath = `speakers/${currentId}/${Date.now()}_${safeName}`;
     const fileRef = storageRef(storage, filePath);
     try {
@@ -163,8 +163,13 @@ function EventModal({ day, dayIndex, existingEvent, onSave, onDelete, onClose })
                           </div>
                           <div className="speaker-inputs">
                               <input value={p.name} onChange={(e) => updateParticipant(i, 'name', e.target.value)} placeholder="Nombre Completo" />
-                              <input value={p.role} onChange={(e) => updateParticipant(i, 'role', e.target.value)} placeholder="Cargo / Rol" />
+                              <select value={p.role} onChange={(e) => updateParticipant(i, 'role', e.target.value)}>
+                                <option>Speaker</option>
+                                <option>Panelista</option>
+                                <option>Moderador</option>
+                              </select>
                               <input value={p.company} onChange={(e) => updateParticipant(i, 'company', e.target.value)} placeholder="Empresa" />
+                              <textarea value={p.cv || ''} onChange={(e) => updateParticipant(i, 'cv', e.target.value)} placeholder="CV breve / Bio (opcional)"></textarea>
                           </div>
                           <button type="button" className="btn-icon-danger" onClick={() => removeParticipant(i)}><Trash2 size={16}/></button>
                       </div>
@@ -187,7 +192,6 @@ function EventModal({ day, dayIndex, existingEvent, onSave, onDelete, onClose })
 
 // --- Main Conferences Component ---
 function Conferences({ onNavigate }) {
-  const [setupData, setSetupData] = useState({ startDate: '', numDays: 0 });
   const [days, setDays] = useState([]);
   const [conferenceDays, setConferenceDays] = useState([]);
   const [activeDayIndex, setActiveDayIndex] = useState(0);
@@ -195,6 +199,7 @@ function Conferences({ onNavigate }) {
   const [modalInfo, setModalInfo] = useState(null); // { dayIndex, event? }
   const [isLoading, setIsLoading] = useState(true);
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     // Fetch schedule days and filter only conference days
     onValue(ref(db, 'eventInfo/schedule'), (snapshot) => {
@@ -206,6 +211,7 @@ function Conferences({ onNavigate }) {
           .filter((day) => day.isConference);
         setConferenceDays(filtered);
         setDays(filtered.map((d) => new Date(d.date)));
+        setActiveDayIndex(0);
       }
     });
 
@@ -213,7 +219,6 @@ function Conferences({ onNavigate }) {
     onValue(ref(db, 'conferences/setup'), (snapshot) => {
       const data = snapshot.val();
       if (data && data.startDate) {
-        setSetupData(data);
         const start = new Date(data.startDate);
         const generatedDays = [];
         const count = data.numDays || 1;
@@ -249,8 +254,17 @@ function Conferences({ onNavigate }) {
   }, []);
 
   const handleSaveEvent = async (eventData) => {
-    const dayMeta = conferenceDays[activeDayIndex];
-    const payload = dayMeta ? { ...eventData, dayIndex: dayMeta.scheduleIndex, dayDate: dayMeta.date } : eventData;
+    const displayDays = conferenceDays.length
+      ? conferenceDays.map((d, idx) => ({ ...d, idx }))
+      : days.map((d, idx) => ({ date: d?.toISOString?.() || '', scheduleIndex: idx, idx }));
+    const safeDayIndex = displayDays.length ? Math.min(activeDayIndex, displayDays.length - 1) : 0;
+    const dayMeta = conferenceDays[safeDayIndex];
+    const derivedDate = dayMeta?.date || (displayDays[safeDayIndex]?.date || '').split('T')[0];
+    const payload = {
+      ...eventData,
+      dayIndex: dayMeta?.scheduleIndex ?? safeDayIndex,
+      ...(derivedDate ? { dayDate: derivedDate } : {}),
+    };
     if (modalInfo.event) {
         await update(ref(db, `conferences/events/${modalInfo.event.id}`), payload);
     } else {
@@ -267,11 +281,17 @@ function Conferences({ onNavigate }) {
   };
 
   // Filter events for current day
-  const dayMeta = conferenceDays[activeDayIndex];
+  const displayDays = conferenceDays.length
+    ? conferenceDays.map((d, idx) => ({ label: d.label || `Día ${idx + 1}`, dateObj: new Date(d.date), scheduleIndex: d.scheduleIndex }))
+    : days.map((d, idx) => ({ label: `Día ${idx + 1}`, dateObj: d, scheduleIndex: idx }));
+  const hasDays = displayDays.length > 0;
+  const safeDayIndex = hasDays ? Math.min(activeDayIndex, displayDays.length - 1) : 0;
+  const dayMeta = conferenceDays[safeDayIndex];
+  const targetDate = dayMeta?.date || (displayDays[safeDayIndex]?.dateObj ? displayDays[safeDayIndex].dateObj.toISOString().split('T')[0] : undefined);
+  const targetIndex = dayMeta?.scheduleIndex ?? safeDayIndex;
   const currentDayEvents = events.filter(e => {
-    if (dayMeta && e.dayDate) return e.dayDate === dayMeta.date;
-    if (dayMeta) return e.dayIndex === dayMeta.scheduleIndex;
-    return e.dayIndex === activeDayIndex;
+    if (targetDate && e.dayDate) return e.dayDate === targetDate;
+    return e.dayIndex === targetIndex;
   });
 
   if (isLoading) return <div className="loading-screen">Cargando Agenda...</div>;
@@ -283,14 +303,14 @@ function Conferences({ onNavigate }) {
             <h1>Agenda de Conferencias</h1>
             <p>Gestione el cronograma académico del evento.</p>
           </div>
-          {days.length > 0 && (
-              <button className="btn-primary" onClick={() => setModalInfo({ dayIndex: activeDayIndex })}>
+          {hasDays && (
+              <button className="btn-primary" onClick={() => setModalInfo({ dayIndex: safeDayIndex })}>
                   <Plus size={18}/> Agregar Sesión
               </button>
           )}
       </div>
 
-      {days.length === 0 ? (
+      {!hasDays ? (
           <div className="empty-state-large">
               <Calendar size={48} />
               <h3>No hay días configurados</h3>
@@ -301,14 +321,14 @@ function Conferences({ onNavigate }) {
           <>
             {/* Day Tabs */}
             <div className="days-nav">
-                {days.map((day, index) => (
+                {displayDays.map((day, index) => (
                     <button 
                         key={index} 
-                        className={`day-nav-item ${index === activeDayIndex ? 'active' : ''}`}
+                        className={`day-nav-item ${index === safeDayIndex ? 'active' : ''}`}
                         onClick={() => setActiveDayIndex(index)}
                     >
                         <span className="nav-day-label">Día {index + 1}</span>
-                        <span className="nav-date">{day.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}</span>
+                        <span className="nav-date">{day.dateObj.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}</span>
                     </button>
                 ))}
             </div>
@@ -318,7 +338,7 @@ function Conferences({ onNavigate }) {
                 {currentDayEvents.length === 0 ? (
                     <div className="empty-day-state">
                         <p>No hay sesiones programadas para este día.</p>
-                        <button className="btn-link" onClick={() => setModalInfo({ dayIndex: activeDayIndex })}>+ Agregar la primera sesión</button>
+                        <button className="btn-link" onClick={() => setModalInfo({ dayIndex: safeDayIndex })}>+ Agregar la primera sesión</button>
                     </div>
                 ) : (
                     currentDayEvents.map(event => (
@@ -349,7 +369,7 @@ function Conferences({ onNavigate }) {
                                 )}
                             </div>
                             <div className="card-actions-col">
-                                <button className="btn-icon" onClick={() => setModalInfo({ dayIndex: activeDayIndex, event })}>
+                                <button className="btn-icon" onClick={() => setModalInfo({ dayIndex: safeDayIndex, event })}>
                                     <Edit2 size={18}/>
                                 </button>
                             </div>
@@ -362,7 +382,7 @@ function Conferences({ onNavigate }) {
 
       {modalInfo && (
           <EventModal 
-            day={days[modalInfo.dayIndex]?.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}
+            day={displayDays[modalInfo.dayIndex]?.dateObj?.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}
             dayIndex={modalInfo.dayIndex}
             existingEvent={modalInfo.event}
             onClose={() => setModalInfo(null)}
