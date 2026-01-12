@@ -3,7 +3,8 @@ import { db, storage } from './firebase';
 import { ref, onValue, push, update, remove } from 'firebase/database';
 import { ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { 
-  Calendar, MapPin, Plus, Trash2, Edit2, X, Save, Image as ImageIcon 
+  Calendar, MapPin, Plus, Trash2, Edit2, X, Save, Image as ImageIcon, 
+  Globe, Languages 
 } from 'lucide-react';
 import './Conferences.css';
 
@@ -20,13 +21,15 @@ const normalizeParticipants = (raw) => {
       role: p.role || 'Speaker',
       company: p.company || '',
       picUrl: p.picUrl || '',
+      origin: p.origin || 'National', // New Field
+      language: p.language || 'Español' // New Field
     }));
 };
 
 // --- Subcomponent: Event Modal (Add/Edit) ---
 function EventModal({ day, dayIndex, existingEvent, onSave, onDelete, onClose }) {
   const [topic, setTopic] = useState(existingEvent?.topic || '');
-  const [type, setType] = useState(existingEvent?.type || 'Conferencia'); // Conferencia, Panel, Workshop
+  const [type, setType] = useState(existingEvent?.type || 'Conferencia'); 
   const [startTime, setStartTime] = useState(existingEvent?.startTime || '09:00');
   const [endTime, setEndTime] = useState(existingEvent?.endTime || '10:00');
   const [location, setLocation] = useState(existingEvent?.location || 'Auditorio Principal');
@@ -35,7 +38,16 @@ function EventModal({ day, dayIndex, existingEvent, onSave, onDelete, onClose })
 
   // Manage Participants
   const addParticipant = () => {
-    setParticipants([...participants, { id: createParticipantId(), name: '', role: 'Speaker', company: '', cv: '', picUrl: '' }]);
+    setParticipants([...participants, { 
+      id: createParticipantId(), 
+      name: '', 
+      role: 'Speaker', 
+      company: '', 
+      cv: '', 
+      picUrl: '',
+      origin: 'National',
+      language: 'Español'
+    }]);
   };
 
   const updateParticipant = (index, field, value) => {
@@ -45,9 +57,11 @@ function EventModal({ day, dayIndex, existingEvent, onSave, onDelete, onClose })
   };
 
   const removeParticipant = (index) => {
-    const updated = [...participants];
-    updated.splice(index, 1);
-    setParticipants(updated);
+    if(window.confirm("¿Quitar este participante?")) {
+        const updated = [...participants];
+        updated.splice(index, 1);
+        setParticipants(updated);
+    }
   };
 
   const handleFileUpload = async (index, file) => {
@@ -63,8 +77,7 @@ function EventModal({ day, dayIndex, existingEvent, onSave, onDelete, onClose })
       updateParticipant(index, 'picUrl', downloadURL);
     } catch (error) {
       console.error("Error upload:", error);
-      const message = error?.code ? `${error.code}` : 'unknown';
-      alert(`Error al subir imagen (${message}). Verifique permisos de Storage y autenticaciA3n.`);
+      alert(`Error al subir imagen. Verifique permisos.`);
     } finally {
       setUploadingById((prev) => ({ ...prev, [currentId]: false }));
     }
@@ -72,16 +85,7 @@ function EventModal({ day, dayIndex, existingEvent, onSave, onDelete, onClose })
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    const eventData = { 
-      dayIndex, 
-      topic, 
-      type, 
-      startTime, 
-      endTime, 
-      location, 
-      participants 
-    };
-    onSave(eventData);
+    onSave({ dayIndex, topic, type, startTime, endTime, location, participants });
   };
 
   const isUploading = Object.values(uploadingById).some(Boolean);
@@ -98,14 +102,13 @@ function EventModal({ day, dayIndex, existingEvent, onSave, onDelete, onClose })
         </div>
         
         <form onSubmit={handleSubmit} className="conference-form">
-          {/* Session Details */}
           <div className="form-section">
-              <div className="form-group">
+              <div className="form-group full-width">
                   <label>Título / Tema</label>
-                  <input value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="Ej. El Futuro de la IA" required />
+                  <input value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="Ej. El Futuro de la IA" required className="input-lg"/>
               </div>
               
-              <div className="form-row">
+              <div className="form-grid-3">
                   <div className="form-group">
                       <label>Tipo</label>
                       <select value={type} onChange={(e) => setType(e.target.value)}>
@@ -115,13 +118,16 @@ function EventModal({ day, dayIndex, existingEvent, onSave, onDelete, onClose })
                           <option>Networking</option>
                       </select>
                   </div>
-                  <div className="form-group">
+                  <div className="form-group span-2">
                       <label>Ubicación (Sala)</label>
-                      <input value={location} onChange={(e) => setLocation(e.target.value)} />
+                      <div className="input-with-icon">
+                        <MapPin size={16}/>
+                        <input value={location} onChange={(e) => setLocation(e.target.value)} />
+                      </div>
                   </div>
               </div>
 
-              <div className="form-row">
+              <div className="form-grid-2">
                   <div className="form-group">
                       <label>Hora Inicio</label>
                       <input type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} required />
@@ -133,56 +139,77 @@ function EventModal({ day, dayIndex, existingEvent, onSave, onDelete, onClose })
               </div>
           </div>
 
-          {/* Speakers Section */}
           <div className="form-section speakers-section">
               <div className="section-header">
-                  <h3>Participantes / Speakers</h3>
-                  <button type="button" className="btn-link" onClick={addParticipant}><Plus size={14}/> Agregar</button>
+                  <h3>Participantes</h3>
+                  <button type="button" className="btn-secondary-sm" onClick={addParticipant}><Plus size={14}/> Agregar</button>
               </div>
               
-              <div className="speakers-list-form">
+              <div className="speakers-list-grid">
                   {participants.map((p, i) => (
-                      <div key={p.id || i} className="speaker-form-row">
-                          <div className="speaker-avatar-upload">
-                              {p.picUrl ? <img src={p.picUrl} alt="Speaker" /> : <div className="placeholder"><ImageIcon size={16}/></div>}
-                              <input
-                                type="file"
-                                id={`file-${p.id}`}
-                                className="hidden-input"
-                                accept="image/*"
-                                onChange={(e) => handleFileUpload(i, e.target.files[0])}
-                              />
-                              <button
-                                type="button"
-                                className="upload-trigger"
-                                onClick={() => document.getElementById(`file-${p.id}`)?.click()}
-                                disabled={!!uploadingById[p.id]}
-                              >
-                                {uploadingById[p.id] ? '...' : 'Subir'}
-                              </button>
+                      <div key={p.id || i} className="speaker-edit-card">
+                          <div className="speaker-card-top">
+                              <div className="speaker-avatar-upload">
+                                  {p.picUrl ? <img src={p.picUrl} alt="Speaker" /> : <div className="placeholder"><ImageIcon size={20}/></div>}
+                                  <input
+                                    type="file"
+                                    id={`file-${p.id}`}
+                                    className="hidden-input"
+                                    accept="image/*"
+                                    onChange={(e) => handleFileUpload(i, e.target.files[0])}
+                                  />
+                                  <label htmlFor={`file-${p.id}`} className="upload-label">
+                                    {uploadingById[p.id] ? '...' : 'Cambiar'}
+                                  </label>
+                              </div>
+                              <button type="button" className="btn-icon-danger absolute-top-right" onClick={() => removeParticipant(i)}><Trash2 size={16}/></button>
                           </div>
-                          <div className="speaker-inputs">
-                              <input value={p.name} onChange={(e) => updateParticipant(i, 'name', e.target.value)} placeholder="Nombre Completo" />
-                              <select value={p.role} onChange={(e) => updateParticipant(i, 'role', e.target.value)}>
-                                <option>Speaker</option>
-                                <option>Panelista</option>
-                                <option>Moderador</option>
-                              </select>
-                              <input value={p.company} onChange={(e) => updateParticipant(i, 'company', e.target.value)} placeholder="Empresa" />
-                              <textarea value={p.cv || ''} onChange={(e) => updateParticipant(i, 'cv', e.target.value)} placeholder="CV breve / Bio (opcional)"></textarea>
+                          
+                          <div className="speaker-card-body">
+                              <div className="form-group">
+                                  <input className="input-bold" value={p.name} onChange={(e) => updateParticipant(i, 'name', e.target.value)} placeholder="Nombre Completo" />
+                              </div>
+                              <div className="form-group">
+                                  <input value={p.company} onChange={(e) => updateParticipant(i, 'company', e.target.value)} placeholder="Empresa / Cargo" />
+                              </div>
+                              <div className="form-row-compact">
+                                  <select value={p.role} onChange={(e) => updateParticipant(i, 'role', e.target.value)} className="select-sm">
+                                    <option>Speaker</option>
+                                    <option>Panelista</option>
+                                    <option>Moderador</option>
+                                  </select>
+                              </div>
+                              
+                              {/* NEW FIELDS */}
+                              <div className="speaker-meta-grid">
+                                  <div className="meta-field">
+                                      <Globe size={14} className="meta-icon"/>
+                                      <select value={p.origin} onChange={(e) => updateParticipant(i, 'origin', e.target.value)}>
+                                          <option value="National">Nacional</option>
+                                          <option value="International">Internacional</option>
+                                      </select>
+                                  </div>
+                                  <div className="meta-field">
+                                      <Languages size={14} className="meta-icon"/>
+                                      <select value={p.language} onChange={(e) => updateParticipant(i, 'language', e.target.value)}>
+                                          <option value="Español">Español</option>
+                                          <option value="English">English</option>
+                                          <option value="Português">Português</option>
+                                      </select>
+                                  </div>
+                              </div>
                           </div>
-                          <button type="button" className="btn-icon-danger" onClick={() => removeParticipant(i)}><Trash2 size={16}/></button>
                       </div>
                   ))}
-                  {participants.length === 0 && <p className="empty-text">No hay speakers asignados.</p>}
+                  {participants.length === 0 && <div className="empty-speakers">Sin participantes aún.</div>}
               </div>
           </div>
 
           <div className="modal-footer">
             {existingEvent && (
-                <button type="button" className="btn-delete" onClick={onDelete}><Trash2 size={18}/> Eliminar Sesión</button>
+                <button type="button" className="btn-delete" onClick={onDelete}><Trash2 size={18}/> Eliminar</button>
             )}
-            <button type="submit" className="btn-save" disabled={isUploading}><Save size={18}/> Guardar Sesión</button>
+            <button type="submit" className="btn-save" disabled={isUploading}><Save size={18}/> Guardar Cambios</button>
           </div>
         </form>
       </div>
@@ -196,62 +223,44 @@ function Conferences({ onNavigate }) {
   const [conferenceDays, setConferenceDays] = useState([]);
   const [activeDayIndex, setActiveDayIndex] = useState(0);
   const [events, setEvents] = useState([]);
-  const [modalInfo, setModalInfo] = useState(null); // { dayIndex, event? }
+  const [modalInfo, setModalInfo] = useState(null); 
   const [isLoading, setIsLoading] = useState(true);
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
-    // Fetch schedule days and filter only conference days
     onValue(ref(db, 'eventInfo/schedule'), (snapshot) => {
       const sched = snapshot.val();
       if (sched) {
         const arr = Array.isArray(sched) ? sched : Object.values(sched);
-        const filtered = arr
-          .map((day, idx) => ({ ...day, scheduleIndex: idx }))
-          .filter((day) => day.isConference);
+        const filtered = arr.map((day, idx) => ({ ...day, scheduleIndex: idx })).filter((day) => day.isConference);
         setConferenceDays(filtered);
         setDays(filtered.map((d) => new Date(d.date)));
-        setActiveDayIndex(0);
       }
     });
 
-    // Fetch Setup (kept for backwards compatibility)
     onValue(ref(db, 'conferences/setup'), (snapshot) => {
-      const data = snapshot.val();
-      if (data && data.startDate) {
-        const start = new Date(data.startDate);
-        const generatedDays = [];
-        const count = data.numDays || 1;
-        for (let i = 0; i < count; i++) {
-            const current = new Date(start);
-            current.setDate(start.getDate() + i);
-            generatedDays.push(current);
+        const data = snapshot.val();
+        if (data && data.startDate && conferenceDays.length === 0) {
+            const start = new Date(data.startDate);
+            const generated = [];
+            for (let i = 0; i < (data.numDays||1); i++) {
+                const d = new Date(start); d.setDate(start.getDate() + i); generated.push(d);
+            }
+            setDays(generated);
         }
-        // Only set if no schedule data
-        if (conferenceDays.length === 0) {
-          setDays(generatedDays);
-        }
-      }
     });
 
-    // Fetch Events
     onValue(ref(db, 'conferences/events'), (snapshot) => {
       const data = snapshot.val();
-      const loaded = data
-        ? Object.entries(data).map(([id, val]) => ({
-            id,
-            ...val,
+      const loaded = data ? Object.entries(data).map(([id, val]) => ({
+            id, ...val,
             dayIndex: typeof val.dayIndex === 'string' ? parseInt(val.dayIndex, 10) : val.dayIndex,
-            dayDate: val.dayDate,
             participants: normalizeParticipants(val.participants),
-          }))
-        : [];
-      // Sort by time
+      })) : [];
       loaded.sort((a, b) => a.startTime.localeCompare(b.startTime));
       setEvents(loaded);
       setIsLoading(false);
     });
-  }, []);
+  }, [conferenceDays.length]);
 
   const handleSaveEvent = async (eventData) => {
     const displayDays = conferenceDays.length
@@ -265,11 +274,8 @@ function Conferences({ onNavigate }) {
       dayIndex: dayMeta?.scheduleIndex ?? safeDayIndex,
       ...(derivedDate ? { dayDate: derivedDate } : {}),
     };
-    if (modalInfo.event) {
-        await update(ref(db, `conferences/events/${modalInfo.event.id}`), payload);
-    } else {
-        await push(ref(db, 'conferences/events'), payload);
-    }
+    if (modalInfo.event) await update(ref(db, `conferences/events/${modalInfo.event.id}`), payload);
+    else await push(ref(db, 'conferences/events'), payload);
     setModalInfo(null);
   };
 
@@ -280,14 +286,13 @@ function Conferences({ onNavigate }) {
       }
   };
 
-  // Filter events for current day
   const displayDays = conferenceDays.length
     ? conferenceDays.map((d, idx) => ({ label: d.label || `Día ${idx + 1}`, dateObj: new Date(d.date), scheduleIndex: d.scheduleIndex }))
     : days.map((d, idx) => ({ label: `Día ${idx + 1}`, dateObj: d, scheduleIndex: idx }));
   const hasDays = displayDays.length > 0;
   const safeDayIndex = hasDays ? Math.min(activeDayIndex, displayDays.length - 1) : 0;
   const dayMeta = conferenceDays[safeDayIndex];
-  const targetDate = dayMeta?.date || (displayDays[safeDayIndex]?.dateObj ? displayDays[safeDayIndex].dateObj.toISOString().split('T')[0] : undefined);
+  const targetDate = dayMeta?.date; 
   const targetIndex = dayMeta?.scheduleIndex ?? safeDayIndex;
   const currentDayEvents = events.filter(e => {
     if (targetDate && e.dayDate) return e.dayDate === targetDate;
@@ -299,48 +304,24 @@ function Conferences({ onNavigate }) {
   return (
     <div className="conferences-container">
       <div className="conf-header">
-          <div>
-            <h1>Agenda de Conferencias</h1>
-            <p>Gestione el cronograma académico del evento.</p>
-          </div>
-          {hasDays && (
-              <button className="btn-primary" onClick={() => setModalInfo({ dayIndex: safeDayIndex })}>
-                  <Plus size={18}/> Agregar Sesión
-              </button>
-          )}
+          <div><h1>Agenda Académica</h1><p>Conferencias y Paneles</p></div>
+          {hasDays && <button className="btn-primary" onClick={() => setModalInfo({ dayIndex: safeDayIndex })}><Plus size={18}/> Agregar Sesión</button>}
       </div>
 
       {!hasDays ? (
-          <div className="empty-state-large">
-              <Calendar size={48} />
-              <h3>No hay días configurados</h3>
-              <p>Vaya a <strong>Configuración</strong> para definir las fechas del evento.</p>
-              <button className="btn-outline" onClick={() => onNavigate('setup')}>Ir a Configuración</button>
-          </div>
+          <div className="empty-state-large"><Calendar size={48} /><h3>Configuración requerida</h3><p>Defina el cronograma primero.</p></div>
       ) : (
           <>
-            {/* Day Tabs */}
             <div className="days-nav">
                 {displayDays.map((day, index) => (
-                    <button 
-                        key={index} 
-                        className={`day-nav-item ${index === safeDayIndex ? 'active' : ''}`}
-                        onClick={() => setActiveDayIndex(index)}
-                    >
+                    <button key={index} className={`day-nav-item ${index === safeDayIndex ? 'active' : ''}`} onClick={() => setActiveDayIndex(index)}>
                         <span className="nav-day-label">Día {index + 1}</span>
                         <span className="nav-date">{day.dateObj.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}</span>
                     </button>
                 ))}
             </div>
-
-            {/* Agenda List */}
             <div className="agenda-list">
-                {currentDayEvents.length === 0 ? (
-                    <div className="empty-day-state">
-                        <p>No hay sesiones programadas para este día.</p>
-                        <button className="btn-link" onClick={() => setModalInfo({ dayIndex: safeDayIndex })}>+ Agregar la primera sesión</button>
-                    </div>
-                ) : (
+                {currentDayEvents.length === 0 ? <div className="empty-day-state"><p>Sin actividades.</p></div> : 
                     currentDayEvents.map(event => (
                         <div key={event.id} className="agenda-card">
                             <div className="card-time-col">
@@ -353,15 +334,14 @@ function Conferences({ onNavigate }) {
                                     <span className="location-text"><MapPin size={14}/> {event.location}</span>
                                 </div>
                                 <h3 className="event-topic">{event.topic}</h3>
-                                
-                                {event.participants && event.participants.length > 0 && (
+                                {event.participants && (
                                     <div className="speakers-row">
                                         {event.participants.map((p, i) => (
                                             <div key={i} className="speaker-chip">
-                                                {p.picUrl ? <img src={p.picUrl} alt={p.name || 'Speaker'} /> : <div className="speaker-initial">{(p.name || '?')[0]}</div>}
+                                                {p.picUrl ? <img src={p.picUrl} alt="Speaker" /> : <div className="speaker-initial">{(p.name||'?')[0]}</div>}
                                                 <div className="speaker-details">
                                                     <span className="speaker-name">{p.name}</span>
-                                                    <span className="speaker-role">{p.company}</span>
+                                                    <span className="speaker-sub">{p.origin === 'International' ? '🌎 Intl.' : '🏳️ Nac.'} • {p.language}</span>
                                                 </div>
                                             </div>
                                         ))}
@@ -369,27 +349,15 @@ function Conferences({ onNavigate }) {
                                 )}
                             </div>
                             <div className="card-actions-col">
-                                <button className="btn-icon" onClick={() => setModalInfo({ dayIndex: safeDayIndex, event })}>
-                                    <Edit2 size={18}/>
-                                </button>
+                                <button className="btn-icon" onClick={() => setModalInfo({ dayIndex: safeDayIndex, event })}><Edit2 size={18}/></button>
                             </div>
                         </div>
                     ))
-                )}
+                }
             </div>
           </>
       )}
-
-      {modalInfo && (
-          <EventModal 
-            day={displayDays[modalInfo.dayIndex]?.dateObj?.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}
-            dayIndex={modalInfo.dayIndex}
-            existingEvent={modalInfo.event}
-            onClose={() => setModalInfo(null)}
-            onSave={handleSaveEvent}
-            onDelete={handleDeleteEvent}
-          />
-      )}
+      {modalInfo && <EventModal day={displayDays[modalInfo.dayIndex]?.dateObj?.toLocaleDateString()} dayIndex={modalInfo.dayIndex} existingEvent={modalInfo.event} onClose={() => setModalInfo(null)} onSave={handleSaveEvent} onDelete={handleDeleteEvent} />}
     </div>
   );
 }

@@ -15,7 +15,6 @@ import {
   Copy,
   X,
   CheckCircle,
-  RotateCcw // New Icon for Reset
 } from 'lucide-react';
 import './EventSetup.css';
 
@@ -225,7 +224,7 @@ function EventSetup() {
                         <h2>Información Básica</h2>
                         <p>Detalles principales del evento.</p>
                     </div>
-                    <button className="btn-icon-danger" onClick={resetGeneral} title="Reiniciar General"><RotateCcw size={20}/></button>
+                    <button className="btn-reset" onClick={resetGeneral}>Reiniciar</button>
                 </div>
                 <div className="form-grid">
                     <div className="form-group span-2">
@@ -283,7 +282,7 @@ function EventSetup() {
                         <div className="card-header-title">
                             <h2>Agenda por Días</h2>
                         </div>
-                        <button className="btn-icon-danger" onClick={resetSchedule} title="Reiniciar Cronograma"><RotateCcw size={20}/></button>
+                        <button className="btn-reset" onClick={resetSchedule}>Reiniciar</button>
                     </div>
                     <div className="days-grid">
                         {dailySchedule.map((day, i) => (
@@ -333,7 +332,7 @@ function EventSetup() {
                         <p>Configure los productos de auspicio.</p>
                      </div>
                      <div className="header-actions" style={{display:'flex', gap:'10px'}}>
-                        <button className="btn-icon-danger" onClick={resetSponsorships} title="Reiniciar Auspicios"><RotateCcw size={20}/></button>
+                        <button className="btn-reset" onClick={resetSponsorships}>Reiniciar</button>
                         <button className="btn-outline" onClick={addSponsorship}><Plus size={16}/> Nuevo Auspicio</button>
                      </div>
                  </div>
@@ -391,7 +390,7 @@ function EventSetup() {
                         <p>Gestione ubicación, tamaño y precio de cada stand.</p>
                      </div>
                      <div className="header-actions" style={{display:'flex', gap:'10px'}}>
-                        <button className="btn-icon-danger" onClick={resetBooths} title="Reiniciar Stands"><RotateCcw size={20}/></button>
+                        <button className="btn-reset" onClick={resetBooths}>Reiniciar</button>
                         <button className="btn-outline" onClick={addBooth}><Plus size={16}/> Nuevo Stand</button>
                      </div>
                  </div>
@@ -445,7 +444,7 @@ function EventSetup() {
              <div className="setup-card fade-in">
                  <div className="card-header-row">
                      <h2>Mapa de Asientos</h2>
-                     <button className="btn-icon-danger" onClick={resetSeats} title="Reiniciar Asientos"><RotateCcw size={20}/></button>
+                     <button className="btn-reset" onClick={resetSeats}>Reiniciar</button>
                  </div>
                  <div className="form-grid mb-4">
                      <div className="form-group">

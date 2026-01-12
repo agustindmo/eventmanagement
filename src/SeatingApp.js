@@ -7,11 +7,11 @@ import ReservedList from './ReservedList';
 import AuthoritiesList from './AuthoritiesList';
 import TaskList from './TaskList';
 import ProgramTimeline from './ProgramTimeline';
-import { LayoutGrid, Clock, ArrowLeft } from 'lucide-react'; // Added icons
+import { LayoutGrid, Clock } from 'lucide-react'; // Added icons
 import './App.css';
 
 // This component now contains all the logic for the Seating Module.
-function SeatingApp({ onNavigate }) {
+function SeatingApp() {
  const [view, setView] = useState('chart');
  const [mainTab, setMainTab] = useState('seating');
  const [seats, setSeats] = useState([]);
@@ -136,10 +136,6 @@ function SeatingApp({ onNavigate }) {
    <div className="module-container">
      {/* Header Nav */}
      <div className="module-header-nav">
-       <button className="back-btn" onClick={() => onNavigate('dashboard')}>
-         <ArrowLeft size={18} /> Dashboard
-       </button>
-       
        <div className="nav-pills">
          <button className={`nav-pill ${mainTab === 'seating' ? 'active' : ''}`} onClick={() => setMainTab('seating')}>
            <LayoutGrid size={16} /> Mapa de Asientos

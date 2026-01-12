@@ -136,7 +136,7 @@ function Dashboard({ onNavigate }) {
       <header className="dashboard-hero">
         <div className="hero-left">
           <div className="eyebrow"><LayoutDashboard size={16}/> Visión general</div>
-          <h1>EventFlow Panel</h1>
+          <h1>EventLytiks Panel</h1>
           <p>Estado en tiempo real de ventas, agenda y operaciones.</p>
           <div className="hero-chips">
             <span className="chip"><Users size={14}/> Clientes: {stats.participants}</span>

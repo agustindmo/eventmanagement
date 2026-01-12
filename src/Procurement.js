@@ -3,7 +3,7 @@ import { db } from './firebase';
 import { ref, onValue, push, update, set } from 'firebase/database';
 import { 
   ShoppingCart, Plus, Search, FileText, X, CheckCircle, 
-  Filter, DollarSign, ArrowLeft, ExternalLink, Briefcase, Users, Layout, Tag
+  Filter, DollarSign, ExternalLink, Briefcase, Users, Layout, Tag
 } from 'lucide-react';
 import './Procurement.css';
 
@@ -205,7 +205,6 @@ function Procurement({ onNavigate }) {
     <div className="procurement-container">
       <div className="procurement-header">
         <div className="header-left">
-            <button className="back-button" onClick={() => onNavigate('dashboard')}><ArrowLeft size={20}/></button>
             <div>
               <h1>Compras</h1>
               <p className="subtitle">Gestión de proveedores y presupuesto</p>

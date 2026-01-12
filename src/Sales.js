@@ -4,8 +4,9 @@ import { ref, onValue, update, set, remove } from 'firebase/database';
 import { generateReservationPDF } from './pdfGenerator';
 import ClientMap from './ClientMap';
 import { 
-  ArrowLeft, LayoutList, Map as MapIcon, Award, Handshake, CalendarDays, 
-  FileText, X, Search, FileCheck, Plus, Trash2, DollarSign, CreditCard, Calendar, CheckCircle
+  LayoutList, Map as MapIcon, Award, Handshake, CalendarDays, 
+  FileText, X, Search, FileCheck, Plus, Trash2, DollarSign, CreditCard, Calendar, CheckCircle,
+  User, AlertTriangle
 } from 'lucide-react';
 import './Sales.css';
 
@@ -40,8 +41,8 @@ function NegotiationModal({ item, type, onClose, onSave }) {
                     <input value={clientName} onChange={(e) => setClientName(e.target.value)} placeholder="Ej. Empresa ABC" required />
                 </div>
                 <div className="form-group">
-                    <label>Vendedor (ID)</label>
-                    <input value={vendorId} onChange={(e) => setVendorId(e.target.value)} placeholder="Ej. VEN-01" />
+                    <label>Vendedor Asignado</label>
+                    <input value={vendorId} onChange={(e) => setVendorId(e.target.value)} placeholder="Nombre completo del vendedor" />
                 </div>
                 <div className="form-group">
                     <label>Notas Iniciales</label>
@@ -101,93 +102,92 @@ function ReservationModal({ item, type, onClose, onSave }) {
     return (
       <div className="modal-overlay">
         <div className="modal-content sales-modal wide-modal">
-          <div className="modal-header">
-             <h2><CalendarDays size={24}/> Reserva Formal</h2>
-             <button className="close-modal-btn" onClick={onClose}><X size={24}/></button>
+          <div className="modal-header-modern">
+             <div className="header-text">
+                 <h2>Reservar {type === 'booth' ? 'Stand' : 'Auspicio'}</h2>
+                 <p>{type === 'booth' ? `Stand #${item.numero}` : item.name}</p>
+             </div>
+             <button className="close-modern" onClick={onClose}><X size={20}/></button>
           </div>
           
-          <form onSubmit={handleSubmit} className="sales-grid-form">
-             {/* LEFT COLUMN: Client Info */}
-             <div className="form-column">
-                 <h3>Datos del Cliente</h3>
-                 <div className="form-group">
-                     <label>Razon Social / Nombre</label>
-                     <input name="clientName" value={formData.clientName} onChange={handleInputChange} required />
+          <form onSubmit={handleSubmit} className="sales-modern-grid">
+             {/* LEFT COLUMN: Client Data */}
+             <div className="modern-col">
+                 <h3 className="section-head"><User size={16}/> Datos del Cliente</h3>
+                 <div className="field-group">
+                     <label>Razon Social</label>
+                     <input name="clientName" value={formData.clientName} onChange={handleInputChange} placeholder="Nombre de la empresa" required />
                  </div>
-                 <div className="form-row">
-                     <div className="form-group">
-                         <label>RUC / ID</label>
+                 <div className="field-row">
+                     <div className="field-group">
+                         <label>RUC / CI</label>
                          <input name="clientId" value={formData.clientId} onChange={handleInputChange} required />
                      </div>
-                     <div className="form-group">
-                         <label>Telefono</label>
+                     <div className="field-group">
+                         <label>Celular</label>
                          <input name="clientPhone" value={formData.clientPhone} onChange={handleInputChange} />
                      </div>
                  </div>
-                 <div className="form-group">
-                     <label>Email Contacto</label>
+                 <div className="field-group">
+                     <label>Email Corporativo</label>
                      <input name="clientEmail" type="email" value={formData.clientEmail} onChange={handleInputChange} required />
                  </div>
-                 <div className="form-group">
+                 <div className="field-group">
                      <label>Vendedor Asignado</label>
-                     <input name="vendorId" value={formData.vendorId} onChange={handleInputChange} />
+                     <input name="vendorId" value={formData.vendorId} onChange={handleInputChange} placeholder="Ej. Maria Perez" />
                  </div>
              </div>
 
-             {/* RIGHT COLUMN: Deal & Payment */}
-             <div className="form-column highlight-column">
-                 <h3>Acuerdo de Pago</h3>
-                 <div className="form-group">
-                     <label>Precio Final Acordado ($)</label>
-                     <div className="input-icon-wrapper">
-                        <DollarSign size={16}/>
-                        <input name="price" type="number" value={formData.price} onChange={handleInputChange} className="price-input" required />
-                     </div>
+             {/* RIGHT COLUMN: Payment Data */}
+             <div className="modern-col payment-col">
+                 <h3 className="section-head"><CreditCard size={16}/> Acuerdo de Pago</h3>
+                 
+                 <div className="price-display">
+                    <label>Valor Total ($)</label>
+                    <input name="price" type="number" value={formData.price} onChange={handleInputChange} className="big-price-input" required />
                  </div>
 
-                 <div className="payment-toggle">
-                     <button type="button" className={`p-btn ${paymentType === 'full' ? 'active' : ''}`} onClick={() => setPaymentType('full')}>
+                 <div className="payment-type-switch">
+                     <button type="button" className={paymentType === 'full' ? 'active' : ''} onClick={() => setPaymentType('full')}>
                         Contado
                      </button>
-                     <button type="button" className={`p-btn ${paymentType === 'installments' ? 'active' : ''}`} onClick={() => setPaymentType('installments')}>
-                        Credito (Cuotas)
+                     <button type="button" className={paymentType === 'installments' ? 'active' : ''} onClick={() => setPaymentType('installments')}>
+                        Crédito
                      </button>
                  </div>
 
-                 {paymentType === 'installments' && (
-                     <div className="installments-manager">
-                         <div className="inst-header">
-                             <span>Fecha</span>
-                             <span>Monto</span>
-                             <span></span>
+                 {paymentType === 'installments' ? (
+                     <div className="installments-box">
+                         <div className="inst-table-head">
+                             <span>Fecha de Pago</span>
+                             <span>Monto ($)</span>
                          </div>
-                         <div className="inst-list">
-                             {installments.map((inst, i) => (
-                                 <div key={i} className="inst-row">
-                                     <input type="date" value={inst.date} onChange={(e) => handleInstChange(i, 'date', e.target.value)} required />
-                                     <input type="number" value={inst.amount} onChange={(e) => handleInstChange(i, 'amount', e.target.value)} placeholder="$" required />
-                                     <button type="button" className="btn-icon-danger" onClick={() => removeInst(i)}><Trash2 size={14}/></button>
-                                 </div>
-                             ))}
+                         <div className="inst-scroll">
+                            {installments.map((inst, i) => (
+                                <div key={i} className="inst-input-row">
+                                    <input type="date" value={inst.date} onChange={(e) => handleInstChange(i, 'date', e.target.value)} required />
+                                    <input type="number" value={inst.amount} onChange={(e) => handleInstChange(i, 'amount', e.target.value)} required />
+                                    <button type="button" className="remove-row" onClick={() => removeInst(i)}><X size={14}/></button>
+                                </div>
+                            ))}
                          </div>
-                         <button type="button" className="btn-link-sm" onClick={addInst}><Plus size={14}/> Agregar Cuota</button>
+                         <button type="button" className="add-inst-btn" onClick={addInst}><Plus size={14}/> Agregar Cuota</button>
                          
-                         <div className={`balance-check ${remaining !== 0 ? 'warning' : 'ok'}`}>
-                             <span>Total: ${totalPrice}</span>
-                             <span>Cubierto: ${coveredAmount}</span>
-                             <strong>Diferencia: ${remaining}</strong>
+                         <div className={`balance-status ${Math.abs(remaining) < 1 ? 'ok' : 'pending'}`}>
+                             {Math.abs(remaining) < 1 ? <CheckCircle size={14}/> : <AlertTriangle size={14}/>}
+                             <span>Restante: <strong>${remaining.toFixed(2)}</strong></span>
                          </div>
                      </div>
-                 )}
-                 {paymentType === 'full' && (
-                     <div className="payment-summary-box">
-                         <p><CheckCircle size={16}/> Pago unico por el monto total.</p>
+                 ) : (
+                     <div className="full-payment-msg">
+                         <CheckCircle size={32}/>
+                         <p>Pago único contra entrega de factura.</p>
                      </div>
                  )}
              </div>
 
-             <div className="modal-footer full-span">
-                <button type="submit" className="btn-primary full-width">Confirmar Reserva</button>
+             <div className="modal-footer full-width">
+                <button type="submit" className="btn-save-lg">Confirmar Reserva</button>
              </div>
           </form>
         </div>
@@ -330,7 +330,7 @@ function Sales({ onNavigate }) {
   return (
     <div className="sales-container">
       <div className="sales-header">
-        <div className="header-left"><button className="back-button" onClick={() => onNavigate('dashboard')}><ArrowLeft size={20}/></button><h1>Gestion de Ventas</h1></div>
+        <div className="header-left"><h1>Gestion de Ventas</h1></div>
         <div className="sales-toggle">
           <button className={`toggle-btn ${activeView === 'list' ? 'active' : ''}`} onClick={() => setActiveView('list')}><LayoutList size={16}/> Stands</button>
           <button className={`toggle-btn ${activeView === 'sponsorships' ? 'active' : ''}`} onClick={() => setActiveView('sponsorships')}><Award size={16}/> Auspicios</button>

@@ -23,7 +23,7 @@ function Sidebar({ currentModule, onNavigate, onLogout }) {
   return (
     <div className="sidebar">
       <div className="sidebar-header">
-        <h2 className="brand-logo">EventFlow</h2>
+        <h2 className="brand-logo">EventLytiks</h2>
       </div>
       <nav className="sidebar-nav">
         {menuItems.map((item) => (
