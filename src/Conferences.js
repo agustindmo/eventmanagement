@@ -20,9 +20,10 @@ const normalizeParticipants = (raw) => {
       name: p.name || '',
       role: p.role || 'Speaker',
       company: p.company || '',
+      cv: p.cv || '', // Inicializamos el CV
       picUrl: p.picUrl || '',
-      origin: p.origin || 'National', // New Field
-      language: p.language || 'Español' // New Field
+      origin: p.origin || 'National',
+      language: p.language || 'Español'
     }));
 };
 
@@ -43,7 +44,7 @@ function EventModal({ day, dayIndex, existingEvent, onSave, onDelete, onClose })
       name: '', 
       role: 'Speaker', 
       company: '', 
-      cv: '', 
+      cv: '', // Campo nuevo
       picUrl: '',
       origin: 'National',
       language: 'Español'
@@ -93,16 +94,20 @@ function EventModal({ day, dayIndex, existingEvent, onSave, onDelete, onClose })
   return (
     <div className="modal-overlay">
       <div className="modal-content conference-modal">
-        <div className="modal-header">
-            <h2>{existingEvent ? 'Editar Sesión' : 'Nueva Sesión'}</h2>
+        <div className="modal-header rich">
+            <div>
+              <p className="eyebrow">{existingEvent ? 'Edición de sesión' : 'Nueva sesión'}</p>
+              <h2>{existingEvent ? 'Editar sesión' : 'Nueva sesión'}</h2>
+              <span className="subtext">Define horarios, sala y ponentes con fotos reales.</span>
+            </div>
             <button className="close-modal-btn" onClick={onClose}><X size={24}/></button>
         </div>
-        <div className="modal-subtitle">
+        <div className="modal-subtitle sticky-bar">
             <Calendar size={16}/> {day}
         </div>
         
         <form onSubmit={handleSubmit} className="conference-form">
-          <div className="form-section">
+          <div className="form-section form-panel floating">
               <div className="form-group full-width">
                   <label>Título / Tema</label>
                   <input value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="Ej. El Futuro de la IA" required className="input-lg"/>
@@ -120,28 +125,31 @@ function EventModal({ day, dayIndex, existingEvent, onSave, onDelete, onClose })
                   </div>
                   <div className="form-group span-2">
                       <label>Ubicación (Sala)</label>
-                      <div className="input-with-icon">
+                      <div className="input-with-icon pill">
                         <MapPin size={16}/>
-                        <input value={location} onChange={(e) => setLocation(e.target.value)} />
+                        <input value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Ej. Auditorio principal / Sala B" />
                       </div>
                   </div>
               </div>
 
               <div className="form-grid-2">
                   <div className="form-group">
-                      <label>Hora Inicio</label>
+                      <label>Hora inicio</label>
                       <input type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} required />
                   </div>
                   <div className="form-group">
-                      <label>Hora Fin</label>
+                      <label>Hora fin</label>
                       <input type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} required />
                   </div>
               </div>
           </div>
 
-          <div className="form-section speakers-section">
+          <div className="form-section form-panel speakers-section floating">
               <div className="section-header">
-                  <h3>Participantes</h3>
+                  <div>
+                    <h3>Participantes</h3>
+                    <p className="helper">Sube una foto real y añade origen e idioma.</p>
+                  </div>
                   <button type="button" className="btn-secondary-sm" onClick={addParticipant}><Plus size={14}/> Agregar</button>
               </div>
               
@@ -150,7 +158,7 @@ function EventModal({ day, dayIndex, existingEvent, onSave, onDelete, onClose })
                       <div key={p.id || i} className="speaker-edit-card">
                           <div className="speaker-card-top">
                               <div className="speaker-avatar-upload">
-                                  {p.picUrl ? <img src={p.picUrl} alt="Speaker" /> : <div className="placeholder"><ImageIcon size={20}/></div>}
+                                  {p.picUrl ? <img src={p.picUrl} alt="Speaker" /> : <div className="placeholder"><ImageIcon size={20}/><span>Foto real</span></div>}
                                   <input
                                     type="file"
                                     id={`file-${p.id}`}
@@ -159,7 +167,7 @@ function EventModal({ day, dayIndex, existingEvent, onSave, onDelete, onClose })
                                     onChange={(e) => handleFileUpload(i, e.target.files[0])}
                                   />
                                   <label htmlFor={`file-${p.id}`} className="upload-label">
-                                    {uploadingById[p.id] ? '...' : 'Cambiar'}
+                                    {uploadingById[p.id] ? 'Subiendo...' : (p.picUrl ? 'Cambiar foto' : 'Subir foto')}
                                   </label>
                               </div>
                               <button type="button" className="btn-icon-danger absolute-top-right" onClick={() => removeParticipant(i)}><Trash2 size={16}/></button>
@@ -167,11 +175,23 @@ function EventModal({ day, dayIndex, existingEvent, onSave, onDelete, onClose })
                           
                           <div className="speaker-card-body">
                               <div className="form-group">
-                                  <input className="input-bold" value={p.name} onChange={(e) => updateParticipant(i, 'name', e.target.value)} placeholder="Nombre Completo" />
+                                  <input className="input-bold" value={p.name} onChange={(e) => updateParticipant(i, 'name', e.target.value)} placeholder="Nombre completo" />
                               </div>
                               <div className="form-group">
                                   <input value={p.company} onChange={(e) => updateParticipant(i, 'company', e.target.value)} placeholder="Empresa / Cargo" />
                               </div>
+                              
+                              {/* --- NUEVO CAMPO SHORT CV --- */}
+                              <div className="form-group">
+                                  <textarea
+                                      className="input-textarea"
+                                      value={p.cv || ''}
+                                      onChange={(e) => updateParticipant(i, 'cv', e.target.value)}
+                                      placeholder="Breve reseña / Short CV..."
+                                      rows={2}
+                                  />
+                              </div>
+
                               <div className="form-row-compact">
                                   <select value={p.role} onChange={(e) => updateParticipant(i, 'role', e.target.value)} className="select-sm">
                                     <option>Speaker</option>
@@ -180,7 +200,6 @@ function EventModal({ day, dayIndex, existingEvent, onSave, onDelete, onClose })
                                   </select>
                               </div>
                               
-                              {/* NEW FIELDS */}
                               <div className="speaker-meta-grid">
                                   <div className="meta-field">
                                       <Globe size={14} className="meta-icon"/>
@@ -209,7 +228,7 @@ function EventModal({ day, dayIndex, existingEvent, onSave, onDelete, onClose })
             {existingEvent && (
                 <button type="button" className="btn-delete" onClick={onDelete}><Trash2 size={18}/> Eliminar</button>
             )}
-            <button type="submit" className="btn-save" disabled={isUploading}><Save size={18}/> Guardar Cambios</button>
+            <button type="submit" className="btn-save" disabled={isUploading}><Save size={18}/> Guardar cambios</button>
           </div>
         </form>
       </div>
@@ -304,8 +323,16 @@ function Conferences({ onNavigate }) {
   return (
     <div className="conferences-container">
       <div className="conf-header">
-          <div><h1>Agenda Académica</h1><p>Conferencias y Paneles</p></div>
-          {hasDays && <button className="btn-primary" onClick={() => setModalInfo({ dayIndex: safeDayIndex })}><Plus size={18}/> Agregar Sesión</button>}
+          <div className="conf-hero">
+              <div className="conf-hero-kicker"><Calendar size={16}/> Agenda académica</div>
+              <h1>Conferencias y paneles</h1>
+              <p>Coordina ponentes, salas y sesiones con una vista más rica y visual.</p>
+              <div className="conf-hero-tags">
+                <span className="tag-pill"><MapPin size={14}/> Logística detallada</span>
+                <span className="tag-pill live">Actualización en vivo</span>
+              </div>
+          </div>
+          {hasDays && <button className="btn-primary" onClick={() => setModalInfo({ dayIndex: safeDayIndex })}><Plus size={18}/> Agregar sesión</button>}
       </div>
 
       {!hasDays ? (
@@ -341,7 +368,7 @@ function Conferences({ onNavigate }) {
                                                 {p.picUrl ? <img src={p.picUrl} alt="Speaker" /> : <div className="speaker-initial">{(p.name||'?')[0]}</div>}
                                                 <div className="speaker-details">
                                                     <span className="speaker-name">{p.name}</span>
-                                                    <span className="speaker-sub">{p.origin === 'International' ? '🌎 Intl.' : '🏳️ Nac.'} • {p.language}</span>
+                                                    <span className="speaker-sub">{p.origin === 'International' ? 'Inv. Intl.' : 'Inv. Nac.'} · {p.language}</span>
                                                 </div>
                                             </div>
                                         ))}

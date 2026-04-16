@@ -52,7 +52,7 @@ function ProcurementModal({ item, onClose, onSave }) {
       <div className="modal-content procurement-modal">
         <div className="modal-header">
             <div>
-              <h2>{item.key ? 'Editar Requerimiento' : 'Nuevo Requerimiento'}</h2>
+              <h2>{item.key ? 'Editar requerimiento' : 'Nuevo requerimiento'}</h2>
               <p className="modal-subtitle">Gestión de compras y proveedores</p>
             </div>
             <button className="close-modal-btn" onClick={onClose}><X size={24}/></button>
@@ -62,7 +62,7 @@ function ProcurementModal({ item, onClose, onSave }) {
           
           {/* Section 1: Core Info */}
           <div className="form-block">
-              <h3 className="block-title"><Tag size={16}/> Detalles del Item</h3>
+              <h3 className="block-title"><Tag size={16}/> Detalles del ítem</h3>
               <div className="form-grid">
                   <div className="form-group span-full">
                     <label>Producto o Servicio</label>
@@ -84,7 +84,7 @@ function ProcurementModal({ item, onClose, onSave }) {
 
           {/* Section 2: Areas (Checkboxes) */}
           <div className="form-block">
-              <h3 className="block-title"><Users size={16}/> Áreas Impactadas</h3>
+              <h3 className="block-title"><Users size={16}/> Áreas impactadas</h3>
               <div className="checkbox-group">
                   {['Evento', 'Stands', 'Conferencias', 'Logística', 'Marketing'].map(area => (
                       <label key={area} className={`chk-label ${formData.areas.includes(area) ? 'active' : ''}`}>
@@ -97,7 +97,7 @@ function ProcurementModal({ item, onClose, onSave }) {
 
           {/* Section 3: Offers (Tabs) */}
           <div className="form-block">
-              <h3 className="block-title"><Briefcase size={16}/> Comparativa de Ofertas</h3>
+              <h3 className="block-title"><Briefcase size={16}/> Comparativa de ofertas</h3>
               
               <div className="offer-tabs">
                   {[1, 2, 3].map(num => (
@@ -232,7 +232,7 @@ function Procurement({ onNavigate }) {
                 <table className="procurement-table">
                 <thead>
                     <tr>
-                    <th>Item</th>
+                    <th>Ítem</th>
                     <th>Cant.</th>
                     <th>Áreas</th>
                     <th>Oferta 1</th>

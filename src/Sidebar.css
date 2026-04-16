@@ -1,91 +1,124 @@
 /* src/Sidebar.css */
 .sidebar {
-  width: 260px;
-  background: var(--bg-surface);
-  border-right: 1px solid var(--border);
+  width: 240px;
+  background: var(--sidebar-bg);
+  color: var(--sidebar-text);
   display: flex;
   flex-direction: column;
   height: 100vh;
   position: sticky;
   top: 0;
   z-index: 50;
+  box-shadow: 2px 0 16px rgba(22, 50, 74, 0.10);
+  flex-shrink: 0;
 }
 
+/* ── Brand Header ─────────────────────────────────────── */
 .sidebar-header {
-  padding: 24px;
-  margin-bottom: 10px;
+  padding: 28px 20px 20px;
 }
 
 .brand-logo {
-  font-size: 1.5rem;
-  font-weight: 800;
-  color: var(--text-main);
-  letter-spacing: -0.03em;
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: -0.02em;
   margin: 0;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
 }
+
+/* Ceramic-inspired round accent mark */
 .brand-logo::before {
   content: '';
   display: block;
-  width: 10px;
-  height: 10px;
-  background: var(--primary);
+  width: 9px;
+  height: 9px;
+  background: rgba(255, 255, 255, 0.75);
   border-radius: 50%;
+  flex-shrink: 0;
 }
 
+/* Subtle divider below brand */
+.sidebar-header::after {
+  content: '';
+  display: block;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.15);
+  margin-top: 20px;
+}
+
+/* ── Navigation ───────────────────────────────────────── */
 .sidebar-nav {
   flex: 1;
-  padding: 0 12px;
+  padding: 12px 12px 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
 }
 
 .nav-item {
   display: flex;
   align-items: center;
-  padding: 10px 16px;
+  padding: 11px 14px;
   background: transparent;
   border: none;
-  border-radius: var(--radius-sm);
-  color: var(--text-secondary);
-  font-size: 0.95rem;
+  border-radius: var(--radius-md);
+  color: var(--sidebar-text-muted);
+  font-size: 0.92rem;
   font-weight: 500;
   width: 100%;
   text-align: left;
-  transition: all 0.15s ease;
+  transition: all 0.18s ease;
+  letter-spacing: 0.01em;
 }
 
 .nav-item:hover {
-  background: var(--bg-surface-alt);
-  color: var(--text-main);
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
 }
 
 .nav-item.active {
-  background: var(--bg-surface-alt);
-  color: var(--primary);
-  font-weight: 600;
+  background: #fff;
+  color: var(--sidebar-bg);
+  font-weight: 700;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
 }
 
 .nav-icon {
-  margin-right: 12px;
+  margin-right: 11px;
   display: flex;
   align-items: center;
-  opacity: 0.8;
+  opacity: 0.75;
+  flex-shrink: 0;
 }
 .nav-item.active .nav-icon { opacity: 1; }
+.nav-item:hover .nav-icon { opacity: 1; }
 
+/* ── Footer ───────────────────────────────────────────── */
 .sidebar-footer {
-  padding: 20px;
-  border-top: 1px solid var(--border);
+  padding: 16px 12px 20px;
+  border-top: 1px solid rgba(255, 255, 255, 0.15);
+  margin-top: 8px;
 }
 
 .logout-btn {
-  color: var(--danger-text);
+  color: rgba(255, 255, 255, 0.70);
+  width: 100%;
+  text-align: left;
+  padding: 11px 14px;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.92rem;
+  font-weight: 500;
+  transition: all 0.18s ease;
 }
 .logout-btn:hover {
-  background: var(--danger-bg);
-  color: var(--danger-text);
+  background: rgba(255, 255, 255, 0.10);
+  color: #fff;
 }

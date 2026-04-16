@@ -132,7 +132,7 @@ function SeatingChart({ seats, unassigned, tasks, onSeatUpdate, onMoveReservatio
         <div className="chart-area">
           <header className="chart-header">
             <div>
-                <h1>Mapa del Evento</h1>
+                <h1>Mapa de asientos</h1>
                 <p>Gestión de ubicaciones y asistentes</p>
             </div>
             
@@ -150,7 +150,7 @@ function SeatingChart({ seats, unassigned, tasks, onSeatUpdate, onMoveReservatio
                 </div>
                 <div className="toolbar-divider"></div>
                 <div className="toolbar-group">
-                    <button className={`tool-btn ${isSwapMode ? 'active-mode' : ''}`} onClick={() => setIsSwapMode(!isSwapMode)} title="Intercambiar Asientos">
+                    <button className={`tool-btn ${isSwapMode ? 'active-mode' : ''}`} onClick={() => setIsSwapMode(!isSwapMode)} title="Intercambiar asientos">
                         <ArrowLeftRight size={18}/> {isSwapMode ? 'Cancelar' : 'Swap'}
                     </button>
                     <button className="tool-btn" onClick={() => onSwitchView('task')} title="Tareas">
@@ -165,7 +165,7 @@ function SeatingChart({ seats, unassigned, tasks, onSeatUpdate, onMoveReservatio
               <ArrowLeftRight size={16}/>
               {firstSeatToSwap 
                 ? `Seleccione el segundo asiento para intercambiar con ${firstSeatToSwap.number}` 
-                : 'Modo Intercambio: Seleccione el primer asiento ocupado'}
+                : 'Modo intercambio: seleccione el primer asiento ocupado'}
             </div>
           )}
 

@@ -26,30 +26,35 @@ function NegotiationModal({ item, type, onClose, onSave }) {
     return (
       <div className="modal-overlay">
         <div className="modal-content sales-modal">
-          <div className="modal-header">
-             <h2><Handshake size={24}/> Negociacion</h2>
+          <div className="modal-header rich">
+             <div>
+               <p className="eyebrow">Negociación</p>
+               <h2><Handshake size={24}/> Iniciar conversación</h2>
+               <span className="subtext">Agrega datos del prospecto antes de reservar.</span>
+             </div>
              <button className="close-modal-btn" onClick={onClose}><X size={24}/></button>
           </div>
-          <div className="modal-body">
-             <div className="item-summary">
+          <div className="modal-body modern-body">
+             <div className="item-summary pill-row">
                 <span className="badge-id">#{item.numero || item.id}</span>
                 <span className="item-title">{type === 'booth' ? `Stand` : item.name}</span>
+                <span className="status-chip negotiating">Negociando</span>
              </div>
-             <form onSubmit={handleSubmit} className="sales-form">
+             <form onSubmit={handleSubmit} className="sales-form grid-two">
                 <div className="form-group">
                     <label>Prospecto / Cliente</label>
                     <input value={clientName} onChange={(e) => setClientName(e.target.value)} placeholder="Ej. Empresa ABC" required />
                 </div>
                 <div className="form-group">
-                    <label>Vendedor Asignado</label>
-                    <input value={vendorId} onChange={(e) => setVendorId(e.target.value)} placeholder="Nombre completo del vendedor" />
+                    <label>Vendedor asignado</label>
+                    <input value={vendorId} onChange={(e) => setVendorId(e.target.value)} placeholder="Nombre completo" />
                 </div>
-                <div className="form-group">
-                    <label>Notas Iniciales</label>
-                    <textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Interes alto, decision en 2 dias..." />
+                <div className="form-group full-span">
+                    <label>Notas iniciales</label>
+                    <textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Interés alto, decisión en 2 días..." />
                 </div>
                 <div className="modal-footer">
-                    <button type="submit" className="btn-primary full-width">Iniciar Negociacion</button>
+                    <button type="submit" className="btn-primary full-width">Iniciar negociación</button>
                 </div>
              </form>
           </div>
@@ -113,9 +118,9 @@ function ReservationModal({ item, type, onClose, onSave }) {
           <form onSubmit={handleSubmit} className="sales-modern-grid">
              {/* LEFT COLUMN: Client Data */}
              <div className="modern-col">
-                 <h3 className="section-head"><User size={16}/> Datos del Cliente</h3>
+                 <h3 className="section-head"><User size={16}/> Datos del cliente</h3>
                  <div className="field-group">
-                     <label>Razon Social</label>
+                     <label>Razón social</label>
                      <input name="clientName" value={formData.clientName} onChange={handleInputChange} placeholder="Nombre de la empresa" required />
                  </div>
                  <div className="field-row">
@@ -129,21 +134,21 @@ function ReservationModal({ item, type, onClose, onSave }) {
                      </div>
                  </div>
                  <div className="field-group">
-                     <label>Email Corporativo</label>
+                     <label>Email corporativo</label>
                      <input name="clientEmail" type="email" value={formData.clientEmail} onChange={handleInputChange} required />
                  </div>
                  <div className="field-group">
-                     <label>Vendedor Asignado</label>
+                     <label>Vendedor asignado</label>
                      <input name="vendorId" value={formData.vendorId} onChange={handleInputChange} placeholder="Ej. Maria Perez" />
                  </div>
              </div>
 
              {/* RIGHT COLUMN: Payment Data */}
              <div className="modern-col payment-col">
-                 <h3 className="section-head"><CreditCard size={16}/> Acuerdo de Pago</h3>
+                 <h3 className="section-head"><CreditCard size={16}/> Acuerdo de pago</h3>
                  
                  <div className="price-display">
-                    <label>Valor Total ($)</label>
+                    <label>Valor total ($)</label>
                     <input name="price" type="number" value={formData.price} onChange={handleInputChange} className="big-price-input" required />
                  </div>
 
@@ -159,7 +164,7 @@ function ReservationModal({ item, type, onClose, onSave }) {
                  {paymentType === 'installments' ? (
                      <div className="installments-box">
                          <div className="inst-table-head">
-                             <span>Fecha de Pago</span>
+                             <span>Fecha de pago</span>
                              <span>Monto ($)</span>
                          </div>
                          <div className="inst-scroll">
@@ -171,7 +176,7 @@ function ReservationModal({ item, type, onClose, onSave }) {
                                 </div>
                             ))}
                          </div>
-                         <button type="button" className="add-inst-btn" onClick={addInst}><Plus size={14}/> Agregar Cuota</button>
+                         <button type="button" className="add-inst-btn" onClick={addInst}><Plus size={14}/> Agregar cuota</button>
                          
                          <div className={`balance-status ${Math.abs(remaining) < 1 ? 'ok' : 'pending'}`}>
                              {Math.abs(remaining) < 1 ? <CheckCircle size={14}/> : <AlertTriangle size={14}/>}
@@ -212,7 +217,7 @@ function ContractModal({ item, type, onClose, onSave }) {
         <div className="modal-overlay">
             <div className="modal-content sales-modal">
                 <div className="modal-header">
-                    <h2><FileCheck size={24}/> Finalizar Contrato</h2>
+                    <h2><FileCheck size={24}/> Finalizar contrato</h2>
                     <button className="close-modal-btn" onClick={onClose}><X size={24}/></button>
                 </div>
                 <div className="item-summary">
@@ -222,21 +227,21 @@ function ContractModal({ item, type, onClose, onSave }) {
                 
                 <form onSubmit={handleSubmit} className="sales-form">
                     <div className="form-group">
-                        <label>Monto Final Contrato ($)</label>
+                        <label>Monto final contrato ($)</label>
                         <input type="number" value={formData.price} onChange={e => setFormData({...formData, price: e.target.value})} required />
                     </div>
                     <div className="form-group">
-                        <label>Link al Documento (PDF/Drive)</label>
+                        <label>Link al documento (PDF/Drive)</label>
                         <input value={formData.contractLink} onChange={e => setFormData({...formData, contractLink: e.target.value})} placeholder="https://..." />
                     </div>
                     <div className="form-group">
-                        <label>Observaciones Finales</label>
+                        <label>Observaciones finales</label>
                         <textarea value={formData.notes} onChange={e => setFormData({...formData, notes: e.target.value})} />
                     </div>
                     
                     <div className="modal-footer">
                         <button type="submit" className="btn-primary btn-success full-width">
-                            Cerrar Contrato
+                            Cerrar contrato
                         </button>
                     </div>
                 </form>
@@ -299,7 +304,17 @@ function Sales({ onNavigate }) {
   };
 
   const handleWrapperSave = (item, data, status) => { handleUpdateStatus(item, data, status, modalState.itemType); };
-  const handleCancel = (item, itemType) => { if (window.confirm("Liberar?")) handleUpdateStatus(item, null, 'Available', itemType); };
+  const handleCancel = (item, itemType) => { if (window.confirm("¿Liberar este espacio?")) handleUpdateStatus(item, null, 'Available', itemType); };
+
+  const getStatusMeta = (status = 'Available') => {
+      const dict = {
+        Available: { label: 'Disponible', pill: 'pill-available', tone: 'tone-available' },
+        Negotiating: { label: 'Negociando', pill: 'pill-negotiating', tone: 'tone-negotiating' },
+        Reserved: { label: 'Reservado', pill: 'pill-reserved', tone: 'tone-reserved' },
+        Contracted: { label: 'Contratado', pill: 'pill-contracted', tone: 'tone-contracted' },
+      };
+      return dict[status] || dict.Available;
+  };
 
   const renderActions = (item, type) => {
       const status = item.status || 'Available';
@@ -317,7 +332,9 @@ function Sales({ onNavigate }) {
               {(status === 'Reserved' || status === 'Contracted') && (
                   <>
                      <button className="btn-icon" title="PDF Reserva" onClick={() => generateReservationPDF(item, 'Reserva')}><FileText size={18}/></button>
-                     <button className="btn-icon success-hover" title="Contrato" onClick={() => setModalState({ type: 'contract', item, itemType: type })}><FileCheck size={18}/></button>
+                     {status === 'Contracted' && (
+                        <button className="btn-icon success-hover" title="Contrato" onClick={() => setModalState({ type: 'contract', item, itemType: type })}><FileCheck size={18}/></button>
+                     )}
                   </>
               )}
               {status !== 'Available' && <button className="btn-icon danger-hover" title="Cancelar" onClick={() => handleCancel(item, type)}><X size={18}/></button>}
@@ -330,7 +347,7 @@ function Sales({ onNavigate }) {
   return (
     <div className="sales-container">
       <div className="sales-header">
-        <div className="header-left"><h1>Gestion de Ventas</h1></div>
+        <div className="header-left"><h1>Gestión de ventas</h1></div>
         <div className="sales-toggle">
           <button className={`toggle-btn ${activeView === 'list' ? 'active' : ''}`} onClick={() => setActiveView('list')}><LayoutList size={16}/> Stands</button>
           <button className={`toggle-btn ${activeView === 'sponsorships' ? 'active' : ''}`} onClick={() => setActiveView('sponsorships')}><Award size={16}/> Auspicios</button>
@@ -344,25 +361,75 @@ function Sales({ onNavigate }) {
          </select>
       </div>
       <div className="sales-content">
-        {activeView === 'list' && <div className="cards-rail">{filterList(booths).map(b => (
-             <div key={b.numero} className={`sale-card status-${(b.status||'available').toLowerCase()}`}>
-                 <div className="card-top"><div className="id-badge">#{b.numero}</div><span className={`status-badge badge-${(b.status||'available').toLowerCase()}`}>{b.status||'Disponible'}</span></div>
-                 <div className="card-main-info">
-                     {b.clientInfo ? <div className="client-block"><h3>{b.clientInfo.clientName}</h3><p className="vendor">Vend: {b.clientInfo.vendorId}</p></div> : <div className="specs-block"><p>{b.tamano}</p><p className="price">${b.price}</p></div>}
+        {activeView === 'list' && <div className="cards-rail stand-rail">{filterList(booths).map(b => {
+             const meta = getStatusMeta(b.status || 'Available');
+             const hasClient = Boolean(b.clientInfo);
+             return (
+             <div key={b.numero} className={`sale-card stand-card ${meta.tone}`}>
+                 <div className="card-top">
+                    <div className="id-badge">Stand #{b.numero}</div>
+                    <span className={`pill ${meta.pill}`}>{meta.label}</span>
                  </div>
-                 <div className="card-footer">{renderActions(b, 'booth')}</div>
-             </div>
-        ))}</div>}
-        {activeView === 'sponsorships' && <div className="cards-rail">{filterList(sponsorships).map(sp => (
-             <div key={sp.index} className={`sale-card status-${(sp.status||'available').toLowerCase()}`}>
-                 <div className="card-top"><div className="id-badge sp-badge">{sp.id}</div><span className={`status-badge badge-${(sp.status||'available').toLowerCase()}`}>{sp.status||'Disponible'}</span></div>
-                 <div className="card-main-info">
-                     <h3 className="item-name">{sp.name}</h3>
-                     {sp.clientInfo ? <div className="client-block"><p>{sp.clientInfo.clientName}</p></div> : <div className="specs-block"><p>{sp.location}</p><p className="price">${sp.price}</p></div>}
+                 <div className="card-main-info stand-layout">
+                    <div className="stand-price">
+                      <p className="price-lg">${b.price || 'N/D'}</p>
+                      <span className="caption">{b.tamano || 'Tamaño no definido'}</span>
+                    </div>
+                    <div className="stand-details">
+                       <div className={`client-block ${hasClient ? '' : 'empty'}`}>
+                          {hasClient ? (
+                            <>
+                              <p className="tag-label">Cliente</p>
+                              <h3>{b.clientInfo.clientName}</h3>
+                              <p className="vendor">Vend: {b.clientInfo.vendorId || 'N/D'}</p>
+                            </>
+                          ) : (
+                            <p className="muted">Disponible. Asigna cliente y bloquea el stand.</p>
+                          )}
+                       </div>
+                       <div className="meta-row">
+                          <span><MapIcon size={14}/> {b.location || 'Ubicación N/D'}</span>
+                          <span><CalendarDays size={14}/> {b.fecha || 'Fecha N/D'}</span>
+                       </div>
+                    </div>
                  </div>
-                 <div className="card-footer">{renderActions(sp, 'sponsor')}</div>
+                 <div className="card-footer lined">{renderActions(b, 'booth')}</div>
              </div>
-        ))}</div>}
+        );})}</div>}
+        {activeView === 'sponsorships' && <div className="cards-rail stand-rail">{filterList(sponsorships).map(sp => {
+             const meta = getStatusMeta(sp.status || 'Available');
+             const hasClient = Boolean(sp.clientInfo);
+             return (
+             <div key={sp.index} className={`sale-card stand-card ${meta.tone}`}>
+                 <div className="card-top">
+                    <div className="id-badge sp-badge">{sp.id}</div>
+                    <span className={`pill ${meta.pill}`}>{meta.label}</span>
+                 </div>
+                 <div className="card-main-info stand-layout">
+                    <div className="stand-price">
+                      <p className="price-lg">${sp.price || 'N/D'}</p>
+                      <span className="caption">{sp.location || 'Ubicación N/D'}</span>
+                    </div>
+                    <div className="stand-details">
+                       <div className={`client-block ${hasClient ? '' : 'empty'}`}>
+                          {hasClient ? (
+                            <>
+                              <p className="tag-label">Cliente</p>
+                              <h3>{sp.clientInfo.clientName}</h3>
+                            </>
+                          ) : (
+                            <p className="muted">Disponible. Asigna patrocinador.</p>
+                          )}
+                       </div>
+                       <div className="meta-row">
+                          <span><CalendarDays size={14}/> {sp.deadline || 'Fecha N/D'}</span>
+                          <span><DollarSign size={14}/> Condiciones {sp.conditions || 'N/D'}</span>
+                       </div>
+                    </div>
+                 </div>
+                 <div className="card-footer lined">{renderActions(sp, 'sponsor')}</div>
+             </div>
+        );})}</div>}
         {activeView === 'map' && (
           <div className="map-panel">
             <div className="map-toolbar">
